@@ -8,10 +8,13 @@ Item {
     property bool activa: false; property bool dentro: false; readonly property bool vivo: fase === 1; property var foto: null; property string dir: ""
     property alias globos: dock.globos; property var ventanas: []; property int sel: 0; property bool confirma: false
     property bool usaFoto: false; property int destino: -1
-    property string cerrando: ""; property var pendiente: null
+    property var pendiente: null
+    // las que se estan cerrando (pueden ser varias seguidas). «cubre»: las demas ya ocupan su sitio, sin esperar a que terminen de irse
+    property var cierran: []; readonly property string cerrando: cierran.length ? cierran[0] : ""; property bool cubre: false; property bool cambiada: false; readonly property int quedan: ventanas.length - (cubre ? ventanas.filter(w => cierran.includes(w.id)).length : 0)
+    function sitio(i) { if (!cubre) return i; let k = i; for (let j = 0; j < i; j++) if (cierran.includes(ventanas[j].id)) k--; return k }
     readonly property int ancho: width; readonly property int alto: height
     readonly property int cw: 340; readonly property int ch: 191; readonly property int paso: 374
-    readonly property bool una: ventanas.length <= 2; readonly property int cols: una ? Math.max(1, ventanas.length) : Math.ceil(ventanas.length / 2)
+    readonly property bool una: quedan <= 2; readonly property int cols: una ? Math.max(1, quedan) : Math.ceil(quedan / 2)
     readonly property real total: cols * paso - (paso - cw)
     readonly property bool cabe: total <= ancho - 86
     property real meta: 0; readonly property real desp: dsp.val; Suave { id: dsp; meta: v.meta; vale: v.vivo && v.ab > .5; dur: .5 }
@@ -53,7 +56,7 @@ Item {
     function icono(w) { const a = app(w); return a ? a.icon : w.clase.toLowerCase() }
     // ---- ordenes del ayudante
     function entrada(d, limpia) {
-        espera.stop(); cerrando = ""; pendiente = null; confirma = false
+        espera.stop(); solapa.stop(); cubre = cambiada = false; cierran = []; pendiente = null; confirma = false
         const hay = d.v.length > 0 && d.v[0].act === 1, suya = hay && !limpia && activa && fase > 1 && !flota ? busca(d.v[0].id) : null
         if (suya) {   // otra vez Alt+Tab sin haber acabado: la ventana que llegaba sigue su camino, ahora como la actual
             const s = esc, x0 = ox + suya.px * s, y0 = oy + suya.py * s, vs = cs.vel, f0 = suya.px, f1 = suya.py, vx = cX.vel, vy = cY.vel; fase = 0; lado = flota = false; air.salta(0); destino = -1; usaFoto = false; pegada = true; meta = 0; ventanas = d.v; sel = d.sel; encuadra(); dsp.salta(meta)
@@ -71,8 +74,14 @@ Item {
     function mini(id, ver) { const t = busca(id); if (t) { t.ver = ver; if (activa && vivo) t.fresca = true } }
     function nitida(id, ver) { const t = busca(id); if (t) t.hd = ver }
     function busca(id) { for (let i = 0; i < tarjetas.count; i++) { const t = tarjetas.itemAt(i); if (t && t.modelData.id === id) return t } return null }
-    function vuela(id) { if (!activa || destino >= 0) return; cerrando = id; espera.vueltas = 0; espera.restart() }
+    Medidor { id: medc; nombre: "tarjeta que se cierra"; limite: 1000 }
+    function vuela(id) { if (!activa || destino >= 0 || cierran.includes(id)) return; medc.empieza(); cambiada = true; cierran = cierran.concat(id); if (cubre) mide_(); else solapa.restart(); espera.vueltas = 0; espera.restart() }
+    function mide_() { meta = tope(meta) }   // con menos columnas, el plano puede quedar corto
+    Timer { id: solapa; interval: 130 * Tema.lento; onTriggered: { v.cubre = true; v.mide_() } }
+    // la lista nueva se pone con todo ya quieto en su sitio: no se mueve nada al cambiarla
+    function asienta() { espera.stop(); solapa.stop(); const p = pendiente; pendiente = null; if (p) { ventanas = p.v; sel = p.sel } cubre = false; cierran = []; if (activa && destino < 0) encuadra() }
     function acaba(i) {
+        if (pendiente) asienta()   // el numero que llega ya es de la lista nueva
         if (i < 0 || i >= ventanas.length) { vuelve(); return }
         destino = i; if (i !== 0 || !usaFoto) pide("hd " + ventanas[i].id); if (!dentro) return   // aun no ha entrado: arranca en empieza()
         if (ab < .35 && pegada && i > 0) { pasa(); return }
@@ -89,9 +98,11 @@ Item {
         termina(1500)
     }
     function llena(w) { return w.gw >= ancho - 2 }
-    function vuelve() { if (!dentro) { termina(1); return } destino = -1; fase = 3; if (pegada) { const f = frente(ventanas[0], xBase(0) + meta, yBase(0)); camara(f[0], f[1], f[2], tVa) } else camara(1.1, -ancho * .05, -alto * .05, .34); termina(1500) }
-    function suelta() { fijo = true; parada = false; fase = 0; destino = -1; lado = flota = pegada = false; av.salta(1); if (pendiente && !cerrando) { const p = pendiente; pendiente = null; ventanas = p.v; sel = p.sel } }
-    Timer { id: espera; property int vueltas: 0; interval: 310 * Tema.lento; onTriggered: { if (!v.pendiente && ++vueltas < 5) { restart(); return } v.cerrando = ""; if (v.pendiente) { const p = v.pendiente; v.pendiente = null; v.lista(p) } } }
+    function vuelve() { if (!dentro) { termina(1); return } if (pendiente) asienta()
+        if (cambiada && ventanas.length && !cierran.includes(ventanas[0].id)) { cambiada = pegada = usaFoto = false; pide("activa " + ventanas[0].id); acaba(0); return }   // la de antes puede no existir ya: va a la primera que queda
+        if (cierran.length) pegada = false; destino = -1; fase = 3; if (pegada) { const f = frente(ventanas[0], xBase(0) + meta, yBase(0)); camara(f[0], f[1], f[2], tVa) } else camara(1.1, -ancho * .05, -alto * .05, .34); termina(1500) }
+    function suelta() { fijo = true; parada = false; fase = 0; destino = -1; lado = flota = pegada = false; av.salta(1); if (pendiente) asienta(); cierran = []; cubre = false }
+    Timer { id: espera; property int vueltas: 0; interval: 620 * Tema.lento; onTriggered: { const p = v.pendiente; if ((!p || p.v.some(w => v.cierran.includes(w.id))) && ++vueltas < 3) { restart(); return } v.asienta() } }   // si el programa pregunta antes de cerrarse, la tarjeta vuelve
 
     MouseArea { anchors.fill: parent; onClicked: v.pide("cancela"); onWheel: w => v.meta = v.tope(v.meta + (w.angleDelta.y < 0 ? 1 : -1) * v.paso / 2) }
     Rectangle { anchors.fill: parent; color: "black"; visible: v.lado }
@@ -116,12 +127,13 @@ Item {
             id: t; required property var modelData; required property int index
             property int ver: modelData.ver; property int hd: 0; onModelDataChanged: ver = modelData.ver
             readonly property var w: modelData
-            readonly property bool actual: index === 0 && v.pegada; readonly property bool meta_: index === v.destino; readonly property bool sube: v.cerrando === w.id
+            readonly property bool actual: index === 0 && v.pegada; readonly property bool meta_: index === v.destino; readonly property bool sube: v.cierran.includes(w.id); onSubeChanged: if (sube) { xf = bbx.val; yf = bby.val } else if (tir.val < 0) { tir.meta = 1; tir.meta = 0 }
             readonly property bool viaFoto: index === 0 && v.usaFoto && v.foto !== null; readonly property bool lleno: v.llena(w)
             // m: 0 = tarjeta (solo el contenido), 1 = la ventana entera, con su barra y su forma
             readonly property real m: mm.val; Suave { id: mm; vale: !v.fijo; dur: v.fase === 1 ? v.tAbre : v.tVa; meta: v.fase === 1 ? 0 : v.fase === 2 && !v.flota ? (t.meta_ || v.lado && t.actual ? 1 : 0) : t.actual || v.flota && t.meta_ ? 1 : 0 }
-            readonly property real bx: bbx.val; readonly property real by: bby.val; Suave { id: bbx; meta: v.xBase(t.index); vale: v.vivo; dur: .46 } Suave { id: bby; meta: v.yBase(t.index); vale: v.vivo; dur: .46 }
-            readonly property real vuelo: vue.val; Suave { id: vue; meta: t.sube ? 1 : 0; dur: .32 }
+            readonly property real bx: bbx.val; readonly property real by: bby.val; readonly property int sitio: v.sitio(index); property real xf: 0; property real yf: 0   // la que se cierra sube desde donde estaba, aunque las demas se recoloquen
+            Suave { id: bbx; meta: t.sube ? t.xf : v.xBase(t.sitio); vale: v.vivo; dur: .48 } Suave { id: bby; meta: t.sube ? t.yf : v.yBase(t.sitio); vale: v.vivo; dur: .48 }
+            readonly property real vuelo: vue.val; Suave { id: vue; meta: t.sube ? 1 : 0; dur: .44; durBaja: .36 }
             // con la ventana actual a pantalla completa las demas ya estan en el plano, fuera de la vista; si flota, aparecen
             function nace() { opa.salta(0); if (opa.meta > 0) opa.arranca() }   // con su foto ya lista el destino no cambia: hay que arrancarla a mano
             readonly property real op: opa.val; Suave { id: opa; vale: !v.fijo; dur: .34; durBaja: v.fase === 2 ? .26 : .34; meta: v.fase === 1 || t.actual && !(v.fase === 2 && !v.lado && !v.flota) || v.fase === 2 && t.meta_ && (!v.flota || t.hayFoto) || v.fase === 0 && v.pegada && v.ventanas.length > 0 && v.llena(v.ventanas[0]) ? 1 : 0 }
@@ -129,12 +141,12 @@ Item {
             readonly property bool alLado: v.lado && meta_; readonly property bool suelta: v.flota && meta_
             readonly property real px: alLado ? v.xBase(0) + v.desp - v.paso - v.aire : bx + v.desp; readonly property real py: alLado ? v.yBase(0) : by
             readonly property real chico: v.detras ? 1 : .92 + .08 * op
-            x: suelta ? w.gx + w.gw * (1 - chico) / 2 : v.ox + px * v.esc; y: suelta ? w.gy + w.gh * (1 - chico) / 2 : v.oy + py * v.esc - vuelo * 240 + tir.val
+            x: suelta ? w.gx + w.gw * (1 - chico) / 2 : v.ox + px * v.esc; y: suelta ? w.gy + w.gh * (1 - chico) / 2 : v.oy + py * v.esc - vuelo * 130 + tir.val
             width: suelta ? w.gw * chico : v.cw * v.esc; height: suelta ? w.gh * chico : (v.ch + (w.gh * v.cw / w.gw - v.ch) * m) * v.esc
             z: sube ? 12 : meta_ ? 11 : actual ? 10 : 1
             visible: opacity > .004 && x < v.ancho && x + width > 0 && y < v.alto && y + height > 0
-            opacity: (1 - vuelo) * op * (1 + Math.max(-.5, tir.val / 500))
-            Resorte { id: apr; meta: rat.pressed ? .97 : 1; z: .99; entra: .3; sale: .15 } scale: (1 - .15 * vuelo) * apr.val
+            opacity: (1 - vuelo * vuelo * (3 - 2 * vuelo)) * op * (1 + Math.max(-.5, tir.val / 500))
+            Resorte { id: apr; meta: rat.pressed ? .97 : 1; z: .99; entra: .3; sale: .15 } scale: (1 - .12 * vuelo) * apr.val
             // recorte: en la tarjeta solo el contenido, en grande la ventana entera con su barra
             readonly property real rw: Math.min((w.u1 - w.u0) * w.gw, (w.v1 - w.v0) * w.gh * v.cw / v.ch) / w.gw; readonly property real rh: rw * w.gw * v.ch / v.cw / w.gh
             readonly property real gg: suelta ? 1 : m
@@ -163,7 +175,7 @@ Item {
                 // como en la tablet: arrastrar la tarjeta hacia arriba la cierra; si se suelta antes, vuelve a su sitio
                 property real y0: 0; property bool movida: false; onPressed: e => { y0 = mapToItem(v, e.x, e.y).y; movida = false }
                 onPositionChanged: e => { if (!(pressedButtons & Qt.LeftButton)) return; const d = mapToItem(v, e.x, e.y).y - y0; if (!movida && d > -12) return; movida = true; tir.salta(Math.min(0, d + 12)) }
-                onReleased: { if (movida && tir.val < -70) v.pide("cierra " + t.w.id); tir.meta = 1; tir.meta = 0 } onCanceled: { tir.meta = 1; tir.meta = 0 }
+                onReleased: { if (movida && tir.val < -70) v.pide("cierra " + t.w.id); else { tir.meta = 1; tir.meta = 0 } }   // si se cierra, sigue subiendo desde donde se solto onCanceled: { tir.meta = 1; tir.meta = 0 }
                 onClicked: e => { if (!movida) v.pide((e.button === Qt.MiddleButton ? "cierra " : "activa ") + t.w.id) } }
             Suave { id: tir; dur: .3 }
             // cerrar sin rodeos: la X esta siempre a la vista y se pulsa en 44 px aunque se dibuje pequena

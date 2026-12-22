@@ -172,7 +172,7 @@ static void abre(int f,int atras){if(pend){deuda=ult=pend;tult=ms();pend=0;tpend
   if(!f&&!abajo(kAltL,kAltR)){lista("rapido");termina(1);return;}
   lista("abre");tmini=ms()+660;imini=0;tsel=ms()+950;}
 static void mueve(int k){if(n<1)return;tsel=ms()+280;sel=((sel+k)%n+n)%n;printf("sel %d\n",sel);fflush(stdout);}
-static void cierra(int i){if(i>=0&&i<n){if(abierto){printf("cerrando %lx\n",mru[i].id);fflush(stdout);}mensaje(mru[i].id,A_cerrar,hora,2);}}
+static void cierra(int i){if(i>=0&&i<n){if(abierto){printf("cerrando %lx\n",mru[i].id);fflush(stdout);if(tmini)tmini=ms()+900;if(tsel)tsel=ms()+1000;}   /* las fotos, cuando las tarjetas ya esten quietas */mensaje(mru[i].id,A_cerrar,hora,2);}}
 /* tecla mantenida: el teclado la repite ~25 veces por segundo, y el recuadro daba vueltas sin llegar a ningun sitio. En una repeticion el «soltar» y el
    «pulsar» llevan la misma hora exacta. Con Tab o las flechas mantenidas se avanza a paso tranquilo (el recuadro llega antes de volver a salir) y se
    para en la ultima; lo demas (cerrar, Esc, Win+Tab) no se repite */

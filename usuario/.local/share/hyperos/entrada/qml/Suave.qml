@@ -10,8 +10,8 @@ FrameAnimation {
     function salta(x) { running = false; vel = 0; val = x }
     function pon(x, v) { val = x; vel = v || 0; if (running) arranca() }   // cambia de sitio sin perder el movimiento
     function arranca() { td = meta > val ? dur : durBaja; d = meta - val; k = 3 * d - vel * td; t = 0; running = true }
-    function va(desde, hasta) { salta(desde); if (meta === hasta) arranca(); else meta = hasta }
-    Component.onCompleted: salta(meta)
+    function va(desde, hasta) { pedida = true; salta(desde); if (meta === hasta) arranca(); else meta = hasta }
+    property bool pedida: false; Component.onCompleted: if (!pedida) salta(meta)   // al nacer no se mueve por su cuenta, pero si ya se lo han pedido con va() no se cancela
     onValeChanged: if (!vale) salta(meta)
     onMetaChanged: { if (!vale) salta(meta); else arranca() }
     onTriggered: {

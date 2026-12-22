@@ -9,9 +9,9 @@ FrameAnimation {
     property real vel: 0; property real resp: entra; property real falta: 0; property real fin: .0008
     signal llego()
     function salta(x) { running = false; vel = 0; falta = 0; val = x }
-    Component.onCompleted: salta(meta)
+    property bool pedida: false; Component.onCompleted: if (!pedida) salta(meta)   // al nacer no se mueve por su cuenta, pero si ya se lo han pedido con va() no se cancela
     function arranca() { const sube = meta > val; resp = sube ? entra : sale; falta = sube ? retraso : retrasoSale; if (!running) running = true }
-    function va(desde, hasta) { salta(desde); if (meta === hasta) arranca(); else meta = hasta }   // empieza de nuevo aunque el destino sea el mismo
+    function va(desde, hasta) { pedida = true; salta(desde); if (meta === hasta) arranca(); else meta = hasta }   // empieza de nuevo aunque el destino sea el mismo
     onMetaChanged: { if (!vale) salta(meta); else arranca() }
     onTriggered: {
         const dt = Math.max(1, Math.min(2, Math.round(frameTime * 60))) / 60 / Tema.lento

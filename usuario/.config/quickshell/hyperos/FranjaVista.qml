@@ -19,11 +19,15 @@ Item {
         Miniatu { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 14; radio: 3.5; url: v.e.media ? v.e.media.trackArtUrl : "" }
         Ondas { x: parent.width - 26; anchors.verticalCenter: parent.verticalCenter; opacity: Math.max(0, pm.val * 2 - 1); fase: v.e.fase; viva: v.e.suena; color: v.e.onda } }
     Row { id: avs; x: pm.val < .02 ? fecha.x + fecha.width + 9 : fecha.x + fecha.width + 9 + (v.pastillaX + 82 + 9 - fecha.x - fecha.width - 9) * pm.val; anchors.verticalCenter: parent.verticalCenter; spacing: 7
-        Item { width: 15; height: 15; visible: v.e.avisan.length > 0
+        // el icono de quien avisa sube a su sitio al llegar; si despues avisa otro, sube el nuevo
+        Item { id: ico; width: 15; height: 15; visible: ia0.val > 0; readonly property real k: Math.min(ia0.val, lle.val); property var ultimas: []; readonly property string quien: v.e.avisan.length ? v.e.avisan[0].id : ""
+            function pon() { if (quien === "") return; ultimas = v.e.dibujos(v.e.avisan[0].icon); if (v.vale && ia0.val > .5) lle.va(0, 1) } onQuienChanged: pon(); Component.onCompleted: pon()
+            Suave { id: ia0; meta: ico.quien !== "" ? 1 : 0; dur: .42; durBaja: .26; vale: v.vale } Suave { id: lle; val: 1; meta: 1; dur: .42 }
             // su dibujo de un solo color si el tema lo tiene; si no, se saca del icono quitandole la placa
-            Rutas { id: ia; visible: false; width: 15; height: 15; sourceSize: Qt.size(60, 60); rutas: v.e.avisan.length ? v.e.dibujos(v.e.avisan[0].icon) : [] }
-            ShaderEffect { anchors.fill: parent; visible: ia.hay; property var src: ia; property color tinta: v.tinta; property real placa: ia.van === 0 ? 0 : 1; fragmentShader: "glifo.frag.qsb" } }
-        Row { visible: v.e.avisan.length > 1; anchors.verticalCenter: parent.verticalCenter; spacing: 2.5; Repeater { model: 3; Rectangle { width: 2.5; height: 2.5; radius: 1.25; antialiasing: true; color: v.tinta } } } }
+            Rutas { id: ia; visible: false; width: 15; height: 15; sourceSize: Qt.size(60, 60); rutas: ico.ultimas }
+            ShaderEffect { y: 8 * (1 - ico.k); width: 15; height: 15; opacity: ico.k * ico.k; visible: ia.hay; property var src: ia; property color tinta: v.tinta; property real placa: ia.van === 0 ? 0 : 1; fragmentShader: "glifo.frag.qsb" } }
+        Row { visible: pn.val > 0; opacity: pn.val; anchors.verticalCenter: parent.verticalCenter; spacing: 2.5; Suave { id: pn; meta: v.e.avisan.length > 1 ? 1 : 0; dur: .36; durBaja: .22; vale: v.vale }
+            Repeater { model: 3; Rectangle { width: 2.5; height: 2.5; radius: 1.25; antialiasing: true; color: v.tinta } } } }
     Toca { que: "hora"; x: 0; width: pm.val > .5 ? v.pastillaX - 3 : avs.x }
     Toca { id: zp; que: "media"; enabled: v.e.pastilla; x: v.pastillaX - 3; width: 88 }
     Toca { que: "hora"; x: avs.x; width: avs.width + 12 }
@@ -33,7 +37,9 @@ Item {
     Toca { id: zc; que: "puntos"; enabled: v.e.hayVentana; width: 84; anchors.horizontalCenter: parent.horizontalCenter }
     // ---- derecha
     Row { id: der; anchors { right: parent.right; rightMargin: v.margen; verticalCenter: parent.verticalCenter } spacing: 5
-        Repeater { model: v.e.bandeja; Item { id: it; required property var modelData; width: 17; height: v.height; anchors.verticalCenter: parent.verticalCenter; Rutas { id: ib; anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(64, 64); rutas: v.e.deBandeja(it.modelData.icon); visible: !it.liso; }
+        // ScriptModel: al llegar un programa solo nace el suyo; con la lista tal cual renacian todos
+        Repeater { model: ScriptModel { values: v.e.bandeja } Item { id: it; required property var modelData; width: 22 * bn.val - 5; opacity: Math.max(0, bn.val * 2 - 1); height: v.height; anchors.verticalCenter: parent.verticalCenter; Suave { id: bn; dur: .42 } Component.onCompleted: Qt.callLater(() => { if (!bn) return; if (!v.vale) bn.salta(1); bn.meta = 1 })
+             Rutas { id: ib; anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(64, 64); rutas: v.e.deBandeja(it.modelData.icon); visible: !it.liso; }
             readonly property bool liso: String(ib.source).includes("/panel/"); ShaderEffect { anchors.fill: ib; visible: it.liso && ib.hay; property var src: ib; property color tinta: v.tinta; property real placa: 0; fragmentShader: "glifo.frag.qsb" }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: m => { const q = it.mapToItem(null, 0, 0); if (m.button === Qt.MiddleButton) it.modelData.secondaryActivate(); else v.bandeja(it.modelData, q.x, m.button === Qt.RightButton || it.modelData.onlyMenu) } } } }
         // lo que aparece o se va lo hace corriendose: los demas se apartan o cierran el hueco, sin saltos

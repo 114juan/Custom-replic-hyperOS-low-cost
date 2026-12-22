@@ -14,7 +14,7 @@
 @define-color sidebar_backdrop_color #161617;
 @define-color secondary_sidebar_bg_color #161617;
 @define-color card_bg_color #242424;
-@define-color dialog_bg_color #1f1f1f;
+@define-color dialog_bg_color #0c0c0d;
 @define-color popover_bg_color #242424;
 @define-color popover_fg_color #f2f2f2;
 @define-color thumbnail_bg_color #242424;
@@ -22,3 +22,16 @@
 check { border-radius: 99px; }
 /* Cursor de escritura azul, como en el panel */
 entry, text, textview { caret-color: #5b9bff; }
+/* El mismo azul para los programas que lo leen de las variables nuevas de GTK4 */
+:root { --accent-bg-color: #277af7; --accent-color: #5b9bff; --accent-fg-color: #ffffff; }
+/* Respuesta al pulsar y controles redondeados, como en el resto */
+button.text-button { border-radius: 14px; }
+entry { border-radius: 14px; }
+/* Avisos: aire alrededor, botones de capsula y el principal en azul */
+window.messagedialog .dialog-action-area > button, dialog .dialog-action-area > button, filechooser .dialog-action-area > button { min-height: 30px; padding: 4px 18px; border-radius: 19px; }
+window .dialog-action-area > button.default { background-color: #277af7; color: #ffffff; }
+window .dialog-action-area > button.default:hover { background-color: #3b88ff; }
+window .dialog-action-area > button.default:active { background-color: #1f66d2; }
+window .dialog-action-area > button.default:disabled { background-color: #232a38; color: #6d7485; }
+window.message .dialog-action-box, window.messagedialog .dialog-action-box { padding: 10px 14px 14px 14px; border: none; }
+window.message .dialog-vbox > box:first-child, window.messagedialog .dialog-vbox > box:first-child { margin: 6px 22px 4px 22px; }

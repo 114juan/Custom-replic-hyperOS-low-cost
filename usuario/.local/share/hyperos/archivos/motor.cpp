@@ -1,4 +1,5 @@
 #include "motor.h"
+#include "porta.h"
 #include "gio.h"
 #include "imagenes.h"
 #include <QClipboard>
@@ -30,7 +31,8 @@ void Tarea::cancela() { t->cancelar = true; parando = true; detalle = "Canceland
 Motor *Motor::uno() { static Motor *m = new Motor; return m; }
 Motor::Motor(QObject *p) : QObject(p), casa(QDir::homePath()), aj(QSettings::IniFormat, QSettings::UserScope, "hyperos", "archivos") {
     oc = aj.value("ocultos", false).toBool(); bj = aj.value("baja", false).toBool(); ord = aj.value("orden", "nombre").toString(); zm = qBound(.7, aj.value("zoom", 1.0).toDouble(), 2.2);
-    connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this] { QStringList r; bool c = false; leePortapapeles(&r, &c); cortados = c ? QSet<QString>(r.begin(), r.end()) : QSet<QString>(); Q_EMIT cambiaPortapapeles(); });
+    // el portapapeles se lee en otro hilo. Con los avisos de QClipboard callados, los campos de texto tampoco se paran a preguntar por el
+    QGuiApplication::clipboard()->blockSignals(true); porta = new Porta(this); connect(porta, &Porta::leido, this, [this](const QStringList &r, bool c, bool im, bool bien) { if (bien || !QGuiApplication::clipboard()->ownsClipboard()) ponCopiado(r, c, im); }); connect(porta, &Porta::imagen, this, &Motor::guardaImagen); porta->start(QThread::LowPriority);
     QTimer::singleShot(0, this, [this] { gio::alCambiar([this] { Q_EMIT cambiaLugares(); }); });
 }
 QVariant Motor::ajuste(const QString &k, const QVariant &d) const { QVariant v = aj.value(k, d); if (d.typeId() == QMetaType::Bool) return v.toBool(); if (d.canConvert<double>() && d.typeId() != QMetaType::QString) return v.toDouble(); return v; }
@@ -81,30 +83,35 @@ static QString quien(const QString &r) { struct statx s; if (statx(AT_FDCWD, QFi
 void Motor::olvida() { if (pila.isEmpty()) return; pila.clear(); Q_EMIT cambiaDeshacer(); } // lo ultimo no tiene vuelta: tampoco se deshace algo mas viejo sin querer
 void Motor::apunta(int tipo, const QVector<Par> &p, const QString &t) { if (p.isEmpty()) return; QStringList ids; for (const Par &x : p) ids << quien(x.b); pila.append({tipo, p, t, ids}); if (pila.size() > 30) pila.removeFirst(); Q_EMIT cambiaDeshacer(); }
 static QString pega(const Trabajo &t) { return t.errores.size() == 1 ? t.errores[0] : QString("%1 problemas. %2").arg(t.errores.size()).arg(t.errores[0]); }
-void Motor::trae(const QStringList &r, const QString &destino, bool mover) {
+void Motor::trae(const QStringList &r, const QString &destino, bool mover, bool cortado) {
     if (r.isEmpty()) return; const QString d = destino == casa ? QString("Carpeta personal") : QFileInfo(destino).fileName().isEmpty() ? destino : QFileInfo(destino).fileName();
     lanza((mover ? "Moviendo " : "Copiando ") + cita(r) + " a " + d, [=](Trabajo &t) { if (mover) t.mueve(r, destino); else t.copia(r, destino); }, [=, this](Trabajo &t) {
+        if (cortado) { // lo que no llego a moverse sigue cortado; si se movio todo, el portapapeles queda libre
+            pegando = false; if (pc && pr == r) { QStringList q; for (const QString &x : r) if (QFileInfo(x).isSymLink() || QFileInfo::exists(x)) q << x; if (q.isEmpty()) { QGuiApplication::clipboard()->clear(); ponCopiado({}, false, false); } else if (q != r) ponPortapapeles(q, true); } }
+        if (!t.hechos.isEmpty()) { QStringList l; for (const Par &p : t.hechos) l << p.b; Q_EMIT nuevas(l, destino); }
         if (!t.fundido && !t.cancelar) apunta(mover ? 0 : 1, t.hechos, mover ? "Traslado deshecho" : "Copia deshecha"); else olvida();
         if (t.cancelar) Q_EMIT aviso(mover ? "Cancelado. Lo que falta por mover sigue en su sitio" : "Cancelado. Los originales están intactos; lo ya copiado se queda", "block", false);
         else if (!t.errores.isEmpty()) Q_EMIT aviso(pega(t), "error", false);
         else if (!t.hechos.isEmpty()) Q_EMIT aviso((mover ? "Movido a " : "Copiado a ") + d + (t.omitidos ? QString(" (%1 sin cambiar)").arg(t.omitidos) : ""), mover ? "drive_file_move" : "file_copy", !t.fundido); });
 }
 void Motor::copiar(const QStringList &r, bool cortar) {
-    if (r.isEmpty()) return; auto *m = new QMimeData; QList<QUrl> u; QByteArray g = cortar ? "cut" : "copy"; for (const QString &x : r) { u << QUrl::fromLocalFile(x); g += '\n' + u.last().toEncoded(); }
-    m->setUrls(u); m->setData("x-special/gnome-copied-files", g); m->setData("application/x-kde-cutselection", cortar ? "1" : "0"); m->setText(r.join('\n')); QGuiApplication::clipboard()->setMimeData(m); Q_EMIT aviso(cita(r) + (cortar ? " para mover" : r.size() == 1 ? " copiado" : " copiados"), cortar ? "content_cut" : "content_copy", false);
+    if (r.isEmpty()) return; ponPortapapeles(r, cortar); Q_EMIT aviso(cita(r) + (cortar ? " para mover" : r.size() == 1 ? " copiado" : " copiados"), cortar ? "content_cut" : "content_copy", false);
 }
-void Motor::leePortapapeles(QStringList *r, bool *cortar) const {
-    const QMimeData *m = QGuiApplication::clipboard()->mimeData(); *cortar = false; if (!m) return; const QByteArray g = m->data("x-special/gnome-copied-files");
-    if (!g.isEmpty()) { const auto l = g.split('\n'); *cortar = l.value(0).trimmed() == "cut"; for (int i = 1; i < l.size(); i++) { const QUrl u = QUrl::fromEncoded(l[i].trimmed()); if (u.isLocalFile()) *r << u.toLocalFile(); } if (!r->isEmpty()) return; }
-    *cortar = m->data("application/x-kde-cutselection") == "1"; for (const QUrl &u : m->urls()) if (u.isLocalFile()) *r << u.toLocalFile();
+void Motor::ponPortapapeles(const QStringList &r, bool cortar) {
+    auto *m = new QMimeData; QList<QUrl> u; QByteArray g = cortar ? "cut" : "copy"; for (const QString &x : r) { u << QUrl::fromLocalFile(x); g += '\n' + u.last().toEncoded(); }
+    m->setUrls(u); m->setData("x-special/gnome-copied-files", g); m->setData("application/x-kde-cutselection", cortar ? "1" : "0"); m->setText(r.join('\n')); QGuiApplication::clipboard()->setMimeData(m); ponCopiado(r, cortar, false);
 }
-bool Motor::hayPegar() const { const QMimeData *m = QGuiApplication::clipboard()->mimeData(); return m && (m->hasUrls() || m->hasFormat("x-special/gnome-copied-files") || m->hasImage()); }
+void Motor::ponCopiado(const QStringList &r, bool cortar, bool imagen) { cortar = cortar && !r.isEmpty(); if (r == pr && cortar == pc && imagen == pi) return; pr = r; pc = cortar; pi = imagen; cortados = cortar ? QSet<QString>(r.begin(), r.end()) : QSet<QString>(); Q_EMIT cambiaPortapapeles(); }
+void Motor::guardaImagen(const QByteArray &d, const QString &ext) { // tal como la entrega el otro programa, sin volver a comprimirla
+    const QString destino = dondeImagen; dondeImagen.clear(); if (destino.isEmpty()) return; if (d.isEmpty()) { Q_EMIT aviso("El otro programa no entregó la imagen", "error", false); return; }
+    QString f; const QString e = creaArchivo(destino, "Imagen pegada." + ext, &f); QFile a(f); if (!e.isEmpty() || !a.open(QIODevice::WriteOnly) || a.write(d) != d.size() || !a.flush()) { Q_EMIT aviso(e.isEmpty() ? "No se pudo guardar la imagen" : e, "error", false); return; }
+    apunta(1, {{f, f, {}}}, "Imagen quitada"); Q_EMIT archivosCambiados(); Q_EMIT nuevas({f}, destino); Q_EMIT aviso("Imagen pegada", "image", true); }
 void Motor::pegar(const QString &destino) {
-    QStringList r; bool c; leePortapapeles(&r, &c);
-    if (r.isEmpty()) { // una imagen copiada desde el navegador se guarda como archivo
-        const QMimeData *m = QGuiApplication::clipboard()->mimeData(); const QImage i = m && m->hasImage() ? qvariant_cast<QImage>(m->imageData()) : QImage(); if (i.isNull()) { Q_EMIT aviso("No hay nada que pegar", "content_paste_off", false); return; }
-        QString f; const QString e = creaArchivo(destino, "Imagen pegada.png", &f); if (!e.isEmpty() || !i.save(f, "PNG")) Q_EMIT aviso(e.isEmpty() ? "No se pudo guardar la imagen" : e, "error", false); else { apunta(1, {{f, f, {}}}, "Imagen quitada"); Q_EMIT archivosCambiados(); Q_EMIT nueva(f); } return; }
-    if (c) QGuiApplication::clipboard()->clear(); trae(r, destino, c);
+    const QStringList r = pr; const bool c = pc; if (r.isEmpty()) { if (!pi) Q_EMIT aviso("No hay nada que pegar", "content_paste_off", false); else if (dondeImagen.isEmpty()) { dondeImagen = destino; porta->pideImagen(); } return; }
+    if (c) { // antes se vaciaba el portapapeles sin saber si se habia movido: pegar en la misma carpeta, o un fallo, perdia lo cortado
+        if (pegando) return; bool aqui = true; for (const QString &x : std::as_const(r)) aqui = aqui && QFileInfo(QFileInfo(x).path()).canonicalFilePath() == QFileInfo(destino).canonicalFilePath();
+        if (aqui) { Q_EMIT aviso(r.size() == 1 ? "Ya está en esta carpeta" : "Ya están en esta carpeta", "content_paste_off", false); return; } pegando = true; }
+    trae(r, destino, c, c);
 }
 void Motor::suelta(const QList<QUrl> &u, const QString &destino, int mods, bool interno) {
     QStringList r; for (const QUrl &x : u) if (x.isLocalFile()) r << x.toLocalFile(); if (r.isEmpty()) return; struct stat a, b; bool mismo = !lstat(QFile::encodeName(r[0]).constData(), &a) && !stat(QFile::encodeName(destino).constData(), &b) && a.st_dev == b.st_dev;

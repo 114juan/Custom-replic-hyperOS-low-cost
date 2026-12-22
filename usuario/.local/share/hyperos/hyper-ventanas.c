@@ -131,7 +131,14 @@ static void grande(int i,int prisa){V*v=&mru[i];if(!sirve(v,prisa?60000:0)&&capt
 static Window capa(Window w,int prof); static Window escen;
 /* el escenario siempre por encima del dock y la barra: asi es lo unico que dibuja la grafica */
 static void sube(void){XWindowAttributes a;if(!escen||!XGetWindowAttributes(d,escen,&a)||a.width*10<SW*9)escen=capa(root,0);if(escen){XRaiseWindow(d,escen);XFlush(d);}}
-static int nfoto,fresca; static void foto(void){long long t=ms();sube();char fn[320];if(!toma(root,24,OX,OY,SW,SH))return;for(int k=0;k<2&&nfoto-k>0;k++)if(k){snprintf(fn,320,"%s/pantalla-%d.ppm",dir,nfoto-k);unlink(fn);snprintf(fn,320,"%s/borrosa-%d.ppm",dir,nfoto-k);unlink(fn);}
+/* la barra se dibuja viva encima de la foto: se borra de ella poniendo lo que tiene detras (el color de la ventana, o el fondo de pantalla con su sombra) */
+#define BARRA 30
+static long tono;static int tapa;
+static void sinbarra(void){if(tapa==2)return;if(tono>=0){for(int y=0;y<BARRA;y++){unsigned*q=(unsigned*)(im->data+y*im->bytes_per_line);for(int x=0;x<SW;x++)q[x]=tono;}return;}
+  Window r,p,*c=NULL,f=0;unsigned k;if(!XQueryTree(d,root,&r,&p,&c,&k))return;for(unsigned i=0;i<k&&!f;i++){if(tiene(c[i],A_tipo,A_escr))f=c[i];else{Window q,w,*h=NULL;unsigned m;if(XQueryTree(d,c[i],&q,&w,&h,&m)){for(unsigned j=0;j<m&&!f;j++)if(tiene(h[j],A_tipo,A_escr))f=c[i];if(h)XFree(h);}}}if(c)XFree(c);   /* xfwm4 la mete en un marco */
+  XWindowAttributes a;if(!f||!XGetWindowAttributes(d,f,&a)||a.map_state!=IsViewable||a.x>OX||a.y>OY||a.x+a.width<OX+SW||a.depth<24)return;
+  Pixmap px=XCompositeNameWindowPixmap(d,f);XImage*g=px?XGetImage(d,px,OX-a.x,OY-a.y,SW,BARRA,AllPlanes,ZPixmap):NULL;if(g){for(int y=0;y<BARRA;y++){unsigned char*q=(unsigned char*)im->data+y*im->bytes_per_line,*o=(unsigned char*)g->data+y*g->bytes_per_line;float l=1-.4f*(1-(y+.5f)/BARRA);for(int x=0;x<SW*4;x++)q[x]=o[x]*l+.5f;}XDestroyImage(g);}if(px)XFreePixmap(d,px);}
+static int nfoto,fresca; static void foto(int limpia){long long t=ms();sube();char fn[320];if(!toma(root,24,OX,OY,SW,SH))return;if(limpia)sinbarra();for(int k=0;k<2&&nfoto-k>0;k++)if(k){snprintf(fn,320,"%s/pantalla-%d.ppm",dir,nfoto-k);unlink(fn);snprintf(fn,320,"%s/borrosa-%d.ppm",dir,nfoto-k);unlink(fn);}
   nfoto++;int bw=SW/8,bh=SH/8;static unsigned char*b,*c;if(!b){b=malloc(bw*bh*3);c=malloc(bw*bh*3);}reduce(SW,SH,bw,bh,b);
   for(int q=0;q<3;q++){for(int y=0;y<bh;y++)for(int x=0;x<bw;x++)for(int k=0;k<3;k++){int s=0,m=0;for(int z=-4;z<=4;z++){int X=x+z;if(X>=0&&X<bw){s+=b[(y*bw+X)*3+k];m++;}}c[(y*bw+x)*3+k]=s/m;}
     for(int y=0;y<bh;y++)for(int x=0;x<bw;x++)for(int k=0;k<3;k++){int s=0,m=0;for(int z=-4;z<=4;z++){int Y=y+z;if(Y>=0&&Y<bh){s+=c[(Y*bw+x)*3+k];m++;}}b[(y*bw+x)*3+k]=s/m;}}
@@ -168,7 +175,7 @@ static int alavista(int i){V*v=&mru[i];int a,b;unsigned long k;if(tiene(v->id,A_
 static void abre(int f,int atras){if(pend){deuda=ult=pend;tult=ms();pend=0;tpend=0;retenida=0;}else libera();sincroniza();Window w=ult&&ms()-tult<400&&busca(ult)>=0?ult:activa();if(w)alfrente(w);fijo=f;abierto=1;sel=n>1?(atras?n-1:1):0;if(f)sel=0;
   if(XGrabKeyboard(d,root,False,GrabModeAsync,GrabModeAsync,CurrentTime)!=GrabSuccess&&!f){XSync(d,False);}
   if(!f&&!dentro&&sel>0&&!abajo(kAltL,kAltR)&&alavista(sel)){abierto=0;deuda=0;XUngrabKeyboard(d,CurrentTime);ult=mru[sel].id;tult=ms();mensaje(ult,A_activa,2,hora);return;}
-  fresca=!dentro;if(fresca)foto();   /* si la capa sigue en pantalla no hace falta otra foto (y costaba dos fotogramas) */
+  fresca=!dentro;if(fresca)foto(1);   /* si la capa sigue en pantalla no hace falta otra foto (y costaba dos fotogramas) */
   if(!f&&!abajo(kAltL,kAltR)){lista("rapido");termina(1);return;}
   lista("abre");tmini=ms()+660;imini=0;tsel=ms()+950;}
 static void mueve(int k){if(n<1)return;tsel=ms()+280;sel=((sel+k)%n+n)%n;printf("sel %d\n",sel);fflush(stdout);}
@@ -234,11 +241,13 @@ static int reparte(int i){V*v=&mru[i];int a,b;if(!par[0]||!par[1])return 0;int l
 static void pareja(void){int q[2]={-1,-1};for(int i=0;i<n&&i<4;i++){if(tiene(mru[i].id,A_estado,A_oculta))continue;int l=mitadde(&mru[i]);if(l<0)break;if(q[l]<0)q[l]=i;}if(q[0]>=0&&q[1]>=0){par[0]=mru[q[0]].id;par[1]=mru[q[1]].id;corte=SW/2;}}
 /* al soltar el raton: si la ventana activa acaba de quedar en media pantalla (arrastrada al borde), igual que con Win+flecha */
 static long long tsuelta;static void suelta(void){Window w=activa();int i=busca(w);if(i<0||dentro||abierto)return;if(reparte(i))return;pareja();int l=mitadde(&mru[i])+1,a=mru[i].ml;mru[i].ml=l;if(l&&a>=0&&a!=l)tmitad=ms()+400;}   /* 400: que termine de colocarse */
+static int vigilando;   /* con algo desplegado desde la barra, se avisa de cada clic para poder recogerlo */
 static void orden(char*s){char c[32];unsigned long id=0;if(sscanf(s,"%31s %lx",c,&id)<1)return;int i=busca(id);
   if(!strcmp(c,"escritorio+")||!strcmp(c,"escritorio-")){escritorio(c[10]=='+'?1:-1);return;}if(!strcmp(c,"arriba")||!strcmp(c,"abajo")){subebaja(c[1]=='r');return;}if(!strcmp(c,"ve")){tve0=ms();ve();return;}if(!strcmp(c,"entra")){dentro=1;pon(0);return;}if(!strcmp(c,"sale")){dentro=0;pon(3000);thd=ms()+900;return;}
-  if(!strcmp(c,"lleva")){lleva();return;}if(!strcmp(c,"mitad")){tmitad=ms()+560;return;}if(!strcmp(c,"lado")&&i>=0){int l=0;sscanf(s,"%*s %*s %d",&l);ponlado(i,l);return;}if(!strcmp(c,"fototrae")){if(i>0&&!abierto&&!dentro&&alavista(i)){libera();ult=id;tult=ms();mensaje(id,A_activa,2,CurrentTime);puts("vista");fflush(stdout);}else foto();return;}if(!strcmp(c,"trae")&&i>=0&&!abierto){libera();hora=CurrentTime;elige(id);fflush(stdout);return;}if(!strcmp(c,"activa")&&i>=0){sel=i;hora=CurrentTime;if(!abierto){libera();mensaje(id,A_activa,2,0);}else termina(1);}
+  if(!strcmp(c,"vigila")){vigilando=id;return;}
+  if(!strcmp(c,"lleva")){lleva();return;}if(!strcmp(c,"mitad")){tmitad=ms()+560;return;}if(!strcmp(c,"lado")&&i>=0){int l=0;sscanf(s,"%*s %*s %d",&l);ponlado(i,l);return;}if(!strcmp(c,"fototrae")){if(i>0&&!abierto&&!dentro&&alavista(i)){libera();ult=id;tult=ms();mensaje(id,A_activa,2,CurrentTime);puts("vista");fflush(stdout);}else foto(1);return;}if(!strcmp(c,"trae")&&i>=0&&!abierto){libera();hora=CurrentTime;elige(id);fflush(stdout);return;}if(!strcmp(c,"activa")&&i>=0){sel=i;hora=CurrentTime;if(!abierto){libera();mensaje(id,A_activa,2,0);}else termina(1);}
   else if(!strcmp(c,"cierra"))cierra(i);else if(!strcmp(c,"cancela"))termina(0);else if(!strcmp(c,"abre")&&!abierto)abre(1,0);
-  else if(!strcmp(c,"toque")&&!abierto)abre(0,0);else if(!strcmp(c,"foto"))foto();else if(!strcmp(c,"sitios"))sitios();else if(!strcmp(c,"minimiza")&&i>=0){XIconifyWindow(d,id,DefaultScreen(d));XFlush(d);}else if(!strcmp(c,"hd")&&i>=0)grande(i,1);
+  else if(!strcmp(c,"toque")&&!abierto)abre(0,0);else if(!strcmp(c,"foto"))foto(0);else if(!strcmp(c,"fotol"))foto(1);else if(!strcmp(c,"sitios"))sitios();else if(!strcmp(c,"minimiza")&&i>=0){XIconifyWindow(d,id,DefaultScreen(d));XFlush(d);}else if(!strcmp(c,"hd")&&i>=0)grande(i,1);
   else if(!strcmp(c,"foco"))foco(1);else if(!strcmp(c,"suelta"))foco(0);
   else if(!strcmp(c,"cierratodo")){for(int j=0;j<n;j++)cierra(j);termina(0);}}
 /* avisa al panel cuando se copia algo (sin leerlo) */
@@ -253,6 +262,16 @@ static void escritorio(int s){if(abierto||tescr)return;long c=numero(A_cual),m=n
 static void miratapa(void){int t=0;for(int i=0;i<n&&!t;i++){int a,b;V*v=&mru[i];if(mide(v,&a,&b)&&v->x<SW/2+190&&v->x+v->w>SW/2-190&&v->y+v->h>SH-82&&v->y<SH)t=1;}
   {Window a=activa();unsigned long k=0;Atom*s=a?(Atom*)prop(a,A_estado,XA_ATOM,&k):NULL;if(s){for(unsigned long i=0;i<k;i++)if(s[i]==A_plena)t=2;XFree(s);}} /* 2: la ventana activa esta a pantalla completa */
   if(t!=tapa){tapa=t;printf("tapa %d\n",t);fflush(stdout);}}
+/* color de lo que queda justo debajo de la barra de estado: la barra se tine igual, como en la tablet. Sin una ventana de lado a lado, "-" */
+static long long ttono;static long tono=-2;
+static long color(V*v,Window f,int fy,int prof,Pixmap p){int x0=v->x<0?0:v->x,w=v->x+v->w>SW?SW-x0:v->x+v->w-x0,fila=OY+BARRA+2-fy;XWindowAttributes a;if(!XGetWindowAttributes(d,f,&a)||w<40||fila<0||fila>=a.height||prof<24)return -1;
+  if(!toma(p,prof,OX+x0-a.x,fila,w,1))return -1;unsigned*q=(unsigned*)im->data;int cubo[512]={0},m=0;for(int i=4;i<w-4;i+=5){unsigned c=q[i];int k=((c>>21)&7)<<6|((c>>13)&7)<<3|((c>>5)&7);if(++cubo[k]>cubo[m])m=k;}
+  long R=0,G=0,B=0,c_=0;for(int i=4;i<w-4;i+=5){unsigned c=q[i];if((((c>>21)&7)<<6|((c>>13)&7)<<3|((c>>5)&7))==(unsigned)m){R+=(c>>16)&255;G+=(c>>8)&255;B+=c&255;c_++;}}
+  if(!c_)return -1;return (R/c_)<<16|(G/c_)<<8|(B/c_);}
+static void miratono(void){long t=-1;int cubre=0;for(int i=0;i<n;i++){int a,b;V*v=&mru[i];Window f=mide(v,&a,&b);if(!f||v->y>BARRA+3||v->y+v->h<BARRA+60||v->w<SW/3)continue;int todo=v->x<=4&&v->x+v->w>=SW-4;if(!todo&&(v->x>4&&v->x+v->w<SW-4))continue;
+    XWindowAttributes fa;if(!XGetWindowAttributes(d,f,&fa))continue;Pixmap p=XCompositeNameWindowPixmap(d,f);if(!p)continue;long c=color(v,f,fa.y,fa.depth,p);XFreePixmap(d,p);if(c<0)continue;if(todo){t=c;cubre=2;break;}if(t<0)t=c;if(++cubre>1)break;}
+  if(cubre==1)t=-1;   /* media pantalla sola: la otra mitad es el fondo */
+  if(t!=tono){tono=t;if(t<0)puts("tono -");else printf("tono %06lx\n",t);fflush(stdout);}}
 static KeyCode kc(KeySym s){return XKeysymToKeycode(d,s);}
 /* Agarraderas: el marco mide 1 px y no hay quien lo agarre con el raton. Franjas invisibles de 7 px por fuera de la ventana activa
    (como en Windows); al pulsarlas, xfwm4 redimensiona como siempre. No se dibujan: son ventanas InputOnly. */
@@ -324,11 +343,12 @@ int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);
         if(w&&w!=ant){int a=n;sincroniza();if(n>a&&!abierto){tnueva=mru[n-1].id;tn0=ms();if(dentro)tlista=tn0+16;}   /* a veces se activa antes de salir en la lista */
           if(busca(w)>=0){if(!abierto)alfrente(w);ant=w;tcap=ms()+900;thd=ms()+1300;if(!(dentro&&tnueva))tlista=ms()+120;}}}
       else if(e.type==PropertyNotify&&e.xproperty.atom==A_lista){int a=n;Window s=sel<n&&sel>=0?mru[sel].id:0;sincroniza();if(!abierto){tlista=ms()+120;if(n>a){tnueva=mru[n-1].id;tn0=ms();}if(dentro&&tnueva)tlista=ms()+16;}if(abierto&&n!=a){int j=busca(s);sel=j>=0?j:sel>=n?n-1:sel;if(n<1){sel=0;termina(0);}else lista("lista");}}
-      else if(e.type==GenericEvent&&e.xcookie.extension==xi&&XGetEventData(d,&e.xcookie)){XIRawEvent*q=e.xcookie.data;if(e.xcookie.evtype==XI_RawButtonPress&&q->detail==1&&!abierto&&!dentro)enbarra();
+      else if(e.type==GenericEvent&&e.xcookie.extension==xi&&XGetEventData(d,&e.xcookie)){XIRawEvent*q=e.xcookie.data;if(e.xcookie.evtype==XI_RawButtonPress&&q->detail<4&&vigilando){Window rr,hh;int rx,ry,wx,wy;unsigned mm;if(XQueryPointer(d,root,&rr,&hh,&rx,&ry,&wx,&wy,&mm)){printf("toque %d %d\n",rx-OX,ry-OY);fflush(stdout);}}
+        if(e.xcookie.evtype==XI_RawButtonPress&&q->detail==1&&!abierto&&!dentro)enbarra();
         if(e.xcookie.evtype==XI_RawButtonPress&&q->detail==3&&abajo(kSupL,kSupR)){Window rr,hijo;int x,y;unsigned mm;if(XQueryPointer(d,root,&rr,&hijo,&x,&y,&x,&y,&mm)&&hijo)for(int j=0;j<n;j++)if(mru[j].df==hijo)conmano(mru[j].id);}
         if(e.xcookie.evtype==XI_RawButtonRelease){manof=0;if(mano)tmano=ms()+90;if(q->detail==1&&!abierto&&!dentro)tsuelta=ms()+160;XFreeEventData(d,&e.xcookie);continue;}int s=(e.xcookie.evtype!=XI_RawButtonPress)&&(q->detail==kSupL||q->detail==kSupR);
         if(e.xcookie.evtype==XI_RawKeyRelease){if(s&&solo&&!abierto){puts("super");fflush(stdout);}if(s)solo=0;}else{solo=s;if(e.xcookie.evtype==XI_RawKeyPress&&(q->detail==kIzq||q->detail==kDer)&&!abierto&&!dentro&&abajo(kSupL,kSupR)&&!abajo(kCtl,kCtr)){tmitad=ms()+560;if(n)mru[0].ml=-1;}else if(q->detail!=kSupL&&q->detail!=kSupR)tmitad=0;}XFreeEventData(d,&e.xcookie);}}
-    long long f=tcap;if(tmini&&tmini<f)f=tmini;if(tlista&&tlista<f)f=tlista;if(ttapa&&ttapa<f)f=ttapa;if(tescr&&tescr<f)f=tescr;if(tquita&&tquita<f)f=tquita;if(tcopia&&tcopia<f)f=tcopia;if(tsel&&tsel<f)f=tsel;if(thd&&thd<f)f=thd;if(tpend&&tpend<f)f=tpend;if(tpuesta&&tpuesta<f)f=tpuesta;if(tmitad&&tmitad<f)f=tmitad;if(tlado&&tlado<f)f=tlado;if(tsuelta&&tsuelta<f)f=tsuelta;if(tasa&&tasa<f)f=tasa;if(tmano&&tmano<f)f=tmano;if(tve&&tve<f)f=tve;f-=ms();struct pollfd p[3]={{ConnectionNumber(d),POLLIN,0},{0,POLLIN,0},{fcas,POLLIN,0}};poll(p,3,f<0?0:(int)f);long long h=ms();if(fcas>=0&&p[2].revents)leecascos();
+    long long f=tcap;if(tmini&&tmini<f)f=tmini;if(tlista&&tlista<f)f=tlista;if(ttapa&&ttapa<f)f=ttapa;if(ttono&&ttono<f)f=ttono;if(tescr&&tescr<f)f=tescr;if(tquita&&tquita<f)f=tquita;if(tcopia&&tcopia<f)f=tcopia;if(tsel&&tsel<f)f=tsel;if(thd&&thd<f)f=thd;if(tpend&&tpend<f)f=tpend;if(tpuesta&&tpuesta<f)f=tpuesta;if(tmitad&&tmitad<f)f=tmitad;if(tlado&&tlado<f)f=tlado;if(tsuelta&&tsuelta<f)f=tsuelta;if(tasa&&tasa<f)f=tasa;if(tmano&&tmano<f)f=tmano;if(tve&&tve<f)f=tve;f-=ms();struct pollfd p[3]={{ConnectionNumber(d),POLLIN,0},{0,POLLIN,0},{fcas,POLLIN,0}};poll(p,3,f<0?0:(int)f);long long h=ms();if(fcas>=0&&p[2].revents)leecascos();
     if(tmitad&&h>=tmitad){tmitad=0;mitad();}
     if(tve&&h>=tve)ve();
     if(tsuelta&&h>=tsuelta){tsuelta=0;suelta();}
@@ -339,7 +359,8 @@ int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);
     if(tcopia&&h>=tcopia){tcopia=0;puts("copia");fflush(stdout);}
     if(tescr&&h>=tescr){tescr=0;mensaje(root,A_cual,escdst,CurrentTime);tquita=h+800;}
     if(tquita&&h>=tquita){tquita=0;for(int i=0;i<n;i++)XDeleteProperty(d,mru[i].id,A_marca);XFlush(d);}
-    if(ttapa&&h>=ttapa){ttapa=0;if(!abierto)miratapa();else ttapa=h+250;}
+    if(ttapa&&h>=ttapa){ttapa=0;if(!abierto){miratapa();miratono();ttono=h+520;}else ttapa=h+250;}   /* a los 90 ms una ventana nueva puede no haber pintado: se mira otra vez */
+    if(ttono&&h>=ttono){ttono=0;if(!abierto&&!dentro)miratono();else ttono=h+600;}
     /* con Alt+Tab abierto se refrescan las miniaturas de una en una, sin parar la pantalla */
     if(tmini&&h>=tmini){tmini=0;if(abierto&&imini<n){int k=captura(imini,2);if(k<0)tmini=ms()+180;else{if(k)printf("mini %lx %d\n",mru[imini].id,mru[imini].ver);fflush(stdout);if(++imini<n)tmini=ms()+34;}}}
     /* la elegida, ya quieta: su captura grande queda lista para cuando se suelte */
@@ -347,6 +368,6 @@ int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);
     /* en reposo: la ventana anterior, que es a la que se vuelve casi siempre con Alt+Tab */
     if(thd&&h>=thd){thd=0;if(dentro||abierto)thd=h+900;else if(n>1){int a=busca(activa())==0?1:0,k=1;if(mru[a].sm){k=captura(a,2);if(k>0)printf("mini %lx %d\n",mru[a].id,mru[a].ver);}if(k>=0)grande(a,0);if(mru[a].sh&&mru[a].hd==0&&k<0)thd=ms()+1200;fflush(stdout);}}
     if(tlista&&h>=tlista){tlista=0;int falta=tnueva&&dentro&&!abierto&&busca(tnueva)>=0?nvfalta(tnueva):0;if(falta)tlista=h+falta;else if(!abierto){if(tnueva){int i=busca(tnueva);tnueva=0;if(i>=0){captura(i,0);if(captura(i,1))printf("nueva %lx %d %d\n",mru[i].id,mru[i].hd,(int)(ms()-tn0));}if(nnv){nvborra(0);nnv=0;}}lista("lista");}}
-    if(h>=tcap){int i=busca(activa());tcap=h+15000;if(dentro||abierto)tcap=h+1500;else if(i>=0&&mru[i].sm){int k=captura(i,2);if(k>0){printf("mini %lx %d\n",mru[i].id,mru[i].ver);fflush(stdout);}else if(k<0)tcap=h+1500;}}
+    if(h>=tcap){int i=busca(activa());tcap=h+15000;if(!abierto&&!dentro)miratono();if(dentro||abierto)tcap=h+1500;else if(i>=0&&mru[i].sm){int k=captura(i,2);if(k>0){printf("mini %lx %d\n",mru[i].id,mru[i].ver);fflush(stdout);}else if(k<0)tcap=h+1500;}}
     if(p[1].revents&(POLLIN|POLLHUP)){ssize_t k=read(0,buf+bl,sizeof buf-1-bl);if(k<=0)return 0;bl+=k;buf[bl]=0;char*s=buf,*nl;while((nl=strchr(s,'\n'))){*nl=0;orden(s);s=nl+1;}bl=strlen(s);memmove(buf,s,bl+1);if(bl>400)bl=0;}}
 }

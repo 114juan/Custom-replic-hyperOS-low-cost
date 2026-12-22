@@ -49,7 +49,9 @@ ShellRoot {
         onExited: revive.start()
         stdout: SplitParser { onRead: l => {
             const i = l.indexOf(" "), q = i < 0 ? l : l.slice(0, i), r = i < 0 ? "" : l.slice(i + 1)
-            if (q === "tapa") { dock.tapado = r !== "0"; raiz.plena = r === "2" }
+            if (q === "tono") est.tono = r === "-" ? "" : r
+            else if (q === "toque") { const p = r.split(" "); gota.toque(+p[0], +p[1]) }
+            else if (q === "tapa") { dock.tapado = r !== "0"; raiz.plena = r === "2" }
             else if (q === "ve") { console.info("ENTRADA " + r); if (esc.mirando) esc.entra() }
             else if (q === "foto") raiz.llegaFoto(parseInt(r))
             else if (q === "copia") { if (Date.now() < raiz.calla) return; raiz.vigente = 0; if (lee.running) lee.otra = true; else lee.running = true }
@@ -77,9 +79,10 @@ ShellRoot {
     onPantallaChanged: cambioPantalla.restart()
     property string pantallaVieja: ""; Timer { id: cambioPantalla; interval: 700; onTriggered: { const p = raiz.pantalla.join(" "); if (raiz.pantallaVieja && p !== raiz.pantallaVieja && alt.running) alt.running = false; raiz.pantallaVieja = p } }
     // una sola ventana para todo: pide la foto de la pantalla, la pone encima y anima desde ahi
+    // "fotol": la foto ya sin lo que pone en la barra, para las capas que la dibujan viva encima
     property int foto: 0; property string espera: ""; property int finRapido: -1
-    onAbiertoChanged: {
-        if (abierto) { if (!esc.fuera) { const de = esc.vivo ? esc.modo : ""; esc.cambia(abierto); if (de === "emojis" && abierto === "copias") { cop.releva(); emo.cede() } else if (de === "copias" && abierto === "emojis") { emo.releva(); cop.cede() } } else { espera = abierto; alt.write("foto\n"); sinFoto.restart() } }
+    onAbiertoChanged: { gota.cierra()
+        if (abierto) { if (!esc.fuera) { const de = esc.vivo ? esc.modo : ""; esc.cambia(abierto); if (de === "emojis" && abierto === "copias") { cop.releva(); emo.cede() } else if (de === "copias" && abierto === "emojis") { emo.releva(); cop.cede() } } else { espera = abierto; const o = ["control", "avisos", "energia", "cajon"].includes(abierto) ? "fotol\n" : "foto\n"; if (gota.viva) gota.luego = o; else alt.write(o); sinFoto.restart() } }
         else { espera = ""; if (["cajon", "control", "energia", "avisos", "emojis", "recorte", "copias", "menu"].includes(esc.modo)) esc.cierra(["emojis", "recorte", "copias"].includes(esc.modo) ? 260 : esc.modo === "menu" ? 200 : 0) }
     }
     function llegaFoto(k) { foto = k; if (espera) { const m = espera; espera = ""; sinFoto.stop(); esc.prepara(k, m) } }
@@ -126,7 +129,7 @@ ShellRoot {
         const a = DesktopEntries.byId(id); if (!a) { Quickshell.execDetached(["gtk-launch", id]); return }
         if (id === "hyper-ajustes") { const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === id }); if (w) { alt.write("activa " + w.id + "\n"); return } }   // solo hay una: si ya esta abierta, se trae
         if (!esc.fuera || espera) { a.execute(); return }
-        const c = dock.centro(id); porLanzar = { a: a, x: c[0] + (esc.ancho - 560) / 2, y: c[1] + esc.alto - dock.implicitHeight }; espera = "abre"; alt.write("foto\n"); sinFoto.restart()
+        const c = dock.centro(id); porLanzar = { a: a, x: c[0] + (esc.ancho - 560) / 2, y: c[1] + esc.alto - dock.implicitHeight }; espera = "abre"; alt.write("fotol\n"); sinFoto.restart()
     }
     // con una capa abierta: el icono pulsado crece hasta la ventana que ya existia
     function traeDesde(ic, w, x, y) { if (w.min || !w.gw || !esc.vivo) return false; lan.va(ic, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); abierto = ""; lan.trae(w); return true }
@@ -149,7 +152,7 @@ ShellRoot {
         if (boton === Qt.RightButton) { if (!esc.fuera || espera) return; men.app = a; men.ventanas = w; men.px = x; men.py = y; pedido = Date.now(); abierto = "menu"; return }
         if (w.length && boton !== Qt.MiddleButton) { if (w[0] === rec.ventanas[0] && w[0].act === 1) { alt.write((w.length > 1 ? "activa " + w[w.length - 1].id : "minimiza " + w[0].id) + "\n") } else if (!esc.fuera || espera || w[0].min || !w[0].gw) alt.write("activa " + w[0].id + "\n"); else { porLanzar = { a: a, x: x, y: y, w: w[0] }; espera = "abre"; alt.write("fototrae " + w[0].id + "\n"); sinFoto.restart() } return }
         if (!esc.fuera) { a.execute(); return }
-        porLanzar = { a: a, x: x, y: y }; espera = "abre"; alt.write("foto\n"); sinFoto.restart()
+        porLanzar = { a: a, x: x, y: y }; espera = "abre"; alt.write("fotol\n"); sinFoto.restart()
     }
     Dock { id: dock; apps: raiz.dockApps; abiertas: raiz.dockAbiertas; actual: raiz.dockActual; globos: avi.sinLeer; oculto: !esc.fuera; plena: raiz.plena; onCajon: raiz.orden("cajon"); onRecientes: raiz.orden("recientes"); onToca: (a, x, y, b) => raiz.tocaDock(a, x + (esc.ancho - 560) / 2, y + esc.alto - dock.implicitHeight, b) }
     Timer { id: irA; property string id_: ""; interval: 90; onTriggered: alt.write("activa " + id_ + "\n") }
@@ -162,7 +165,7 @@ ShellRoot {
     }
     function finRecientes(i) { if (esc.modo !== "recientes") return; rec.acaba(i); if (!esc.vivo) esc.quieto = true }
     Escenario {
-        id: esc; llano: !lan.grande; llena: raiz.plena; hueco: rec.hueco; hayLinea: !raiz.plena && !dock.fuera; ayudante: alt.running; onMueve: d => alt.write(d ? "entra\n" : "sale\n"); onComprueba: alt.write("ve\n")
+        id: esc; estado: est; llano: !lan.grande; llena: raiz.plena; hueco: rec.hueco; hayLinea: !raiz.plena && !dock.fuera; ayudante: alt.running; onMueve: d => alt.write(d ? "entra\n" : "sale\n"); onComprueba: alt.write("ve\n")
         onFoco: g => alt.write(g ? "foco\n" : "suelta\n")
         onLista: { if (raiz.pedido) { console.info("LATENCIA " + modo + " " + (Date.now() - raiz.pedido) + " ms"); raiz.pedido = 0 } if (modo === "abre" && raiz.porLanzar) { const p = raiz.porLanzar; raiz.porLanzar = null; lan.va(p.a.icon, p.x, p.y, rec.ventanas.length ? rec.ventanas[0].id : ""); if (p.w) lan.trae(p.w); else p.a.execute() } else if (modo === "captura") { if (!raiz.recortada) raiz.guarda(Qt.rect(0, 0, esc.ancho, esc.alto)); raiz.recortada = false } else if (modo === "mitad") mit.abre(raiz.mitad[0], rec.ventanas.filter(w => w.id !== raiz.mitad[1])); else if (modo === "recorte") rcr.abre(); else if (modo === "copias") cop.abre(); else if (modo === "menu") men.abre(); else if (modo === "emojis") emo.abre(); else if (modo === "cajon") caj.abre(); else if (modo === "control") con.abre(); else if (modo === "energia") ene.abre(); else if (modo === "avisos") avi.abre(); else if (modo === "recientes") rec.empieza() }
         onRetirada: { quieto = false; rec.suelta(); lan.para() }
@@ -170,8 +173,8 @@ ShellRoot {
         Control { id: con; activa: esc.modo === "control" || esc.antes === "control"; vivo: esc.vivo && esc.modo === "control"; onFuera: raiz.abierto = ""
             vol: raiz.audio ? raiz.audio.volume : 0; mudo: raiz.audio ? raiz.audio.muted : false; bri: raiz.bri; onPonVol: x => raiz.vol(x); onPonBri: x => raiz.brillo(x); onEnergia: raiz.abierto = "energia"; onRecorta: { alt.write("sitios\n"); raiz.abierto = "recorte" } onCopiado: raiz.abierto = "copias"; onAjustes: s => raiz.ajustes(s)
             onApp: (i, x, y) => { const a = DesktopEntries.byId(i); if (!a) return; const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === i }); if (w) { if (raiz.traeDesde(a.icon, w, x, y)) return; raiz.abierto = ""; irA.id_ = w.id; irA.interval = 90; irA.restart(); return } lan.va(a.icon, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = ""; a.execute() } }
-        Avisos { id: avi; actual: esc.fuera ? raiz.dockActual : ""; activa: esc.modo === "avisos" || esc.antes === "avisos"; vivo: esc.vivo && esc.modo === "avisos"; paso: esc.vivo && esc.modo !== "avisos"; viene: esc.antes !== "" && esc.antes !== "avisos"; onFuera: raiz.abierto = ""; onControl: raiz.abierto = "control"; onAjustes: raiz.ajustes("notificaciones")
-            onVentana: (k, n) => { const b = [k.toLowerCase(), n.toLowerCase()], w = rec.ventanas.find(x => { const c = x.clase.toLowerCase(), i = x.inst.toLowerCase(); return c && b.some(s => s === c || s === i || s.replace(/ /g, "-") === c || s.split(".").pop() === c) }); if (!w) return; raiz.abierto = ""; irA.id_ = w.id; irA.restart() } }
+        Avisos { id: avi; tinta: est.tinta; actual: esc.fuera ? raiz.dockActual : ""; activa: esc.modo === "avisos" || esc.antes === "avisos"; vivo: esc.vivo && esc.modo === "avisos"; paso: esc.vivo && esc.modo !== "avisos"; viene: esc.antes !== "" && esc.antes !== "avisos"; onFuera: raiz.abierto = ""; onControl: raiz.abierto = "control"; onAjustes: raiz.ajustes("notificaciones")
+            onVentana: (k, n) => { const w = raiz.ventanaDe(k, n); if (!w) return; raiz.abierto = ""; irA.id_ = w.id; irA.restart() } }
         Energia { id: ene; activa: esc.modo === "energia" || esc.antes === "energia"; vivo: esc.vivo && esc.modo === "energia"; onFuera: raiz.abierto = "" }
         Cajon { id: caj; globos: avi.sinLeer; activa: esc.modo === "cajon" || esc.antes === "cajon"; vivo: esc.vivo && esc.modo === "cajon"; onFuera: raiz.abierto = ""
             onLanza2: (ic, x, y) => { lan.va(ic, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = "" }
@@ -194,6 +197,14 @@ ShellRoot {
         Lanzador { id: lan; dir: esc.dir; activa: esc.modo === "abre"; onTermina: ms => esc.cierra(ms); onPide: o => alt.write(o + "\n") }
     }
     Miniatura { id: mini }
+    // ---- barra de estado
+    function ventanaDe(k, n) { const b = [k.toLowerCase(), n.toLowerCase()]; return rec.ventanas.find(x => { const c = x.clase.toLowerCase(), i = x.inst.toLowerCase(); return c && b.some(s => s === c || s === i || s.replace(/ /g, "-") === c || s.split(".").pop() === c) }) }
+    readonly property var alFrente: { const w = rec.ventanas[0]; return w && w.act === 1 && !w.min ? w : null }
+    EstadoBarra { id: est; llena: raiz.plena; hayVentana: raiz.alFrente !== null; sinLeer: avi.sinLeer }
+    Franja { id: franja; e: est; onToca: q => { if (q === "media" || q === "puntos") gota.abre(q); else { gota.cierra(); raiz.orden(q === "estado" ? "control" : "avisos") } } }
+    Gota { id: gota; e: est; vista: franja.vista; entera: { const w = raiz.alFrente; return !!w && w.gw >= esc.ancho - 2 && w.gh >= esc.alto - Tema.barra - 4 } onRecogida: o => alt.write(o); onVigila: si => alt.write("vigila " + (si ? 1 : 0) + "\n"); onAjustes: s => raiz.ajustes(s)
+        onSuya: m => { const w = raiz.ventanaDe(m.desktopEntry || m.identity, m.identity); if (w) alt.write("activa " + w.id + "\n") }
+        onVentana: q => { const w = raiz.alFrente; if (!w) return; alt.write((q === "cierra" ? "cierra " + w.id : q === "entera" ? (entera ? "abajo" : "arriba") : "lado " + w.id + (q === "derecha" ? " 1" : " 0")) + "\n") } }
     Isla { id: isla }
     // el primer valor de UPower al arrancar no es un cambio
     property bool enchufable: false; Timer { interval: 8000; running: true; onTriggered: raiz.enchufable = true }

@@ -2,7 +2,7 @@
 // Fondo de las cortinas en una sola pasada: la pantalla que retrocede, su desenfoque y el velo oscuro.
 // Se mezcla con toda la precision y al final se trama: en 8 bits (y mas en un panel de 6) un oscuro suave sale a franjas.
 layout(location = 0) in vec2 qt_TexCoord0; layout(location = 0) out vec4 fragColor;
-layout(std140, binding = 0) uniform buf { mat4 qt_Matrix; float qt_Opacity; vec2 tam; vec2 bt; float r; float hunde; float velo; float tapa; vec4 base; };
+layout(std140, binding = 0) uniform buf { mat4 qt_Matrix; float qt_Opacity; vec2 tam; vec2 bt; float r; float hunde; float velo; vec4 base; };
 layout(binding = 1) uniform sampler2D foto; layout(binding = 2) uniform sampler2D bor;
 vec3 suave(vec2 t) {   // interpolacion cubica con 4 lecturas: sin los rombos de la lineal al ampliar tanto
     vec2 p = t * bt - 0.5, i = floor(p), f = p - i, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
@@ -15,7 +15,7 @@ void main() {
     if (r < 0.995) {
         float s = 1.0 - hunde * r, rad = 36.0 * min(1.0, r * 3.0); vec2 p = u * tam, q = abs(p) - tam * s * 0.5 + rad, t = u / s + 0.5;
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;
-        vec3 f = texture(foto, t).rgb; if (t.y < tapa) f = vec3(0.0196, 0.0118, 0.0235);
+        vec3 f = texture(foto, t).rgb;
         c = mix(c, f, clamp(0.5 - d, 0.0, 1.0) * (1.0 - r));
     }
     c = mix(c, base.rgb, velo * r); vec2 g = floor(qt_TexCoord0 * tam);

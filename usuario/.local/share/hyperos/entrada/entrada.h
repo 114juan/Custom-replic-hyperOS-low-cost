@@ -11,10 +11,12 @@ class Entrada : public QObject {
     Q_PROPERTY(bool cargando READ cargando NOTIFY estadoCambia)
     Q_PROPERTY(bool red READ red NOTIFY estadoCambia)
     Q_PROPERTY(bool mayus READ mayus NOTIFY mayusCambia)
+    Q_PROPERTY(bool h24 READ h24 NOTIFY usuarioCambia)
 public:
     explicit Entrada(bool ensayo);
     bool conecta();
     QString nombre() const { return m_nombre; } int cuantos() const { return m_usuarios.size(); }
+    bool h24() const;   // la hora como la eligio esa persona en Ajustes
     int bateria() const { return m_bat; } bool cargando() const { return m_carga; } bool red() const { return m_red; } bool mayus() const { return m_mayus; }
     Q_INVOKABLE void prueba(const QString &clave); Q_INVOKABLE void entra(); Q_INVOKABLE void otro(); Q_INVOKABLE void energia(const QString &que); Q_INVOKABLE void miraMayus();
 Q_SIGNALS:

@@ -10,17 +10,17 @@ Está pensado y medido en un **HP Stream 14** (Celeron N4000 de 2 núcleos sin A
 
 | Parte | Dónde está |
 |---|---|
-| Panel, dock, cajón, centro de control, avisos y Alt+Tab | `usuario/.config/quickshell/hyperos` |
+| Barra superior, dock, cajón, centro de control, avisos y Alt+Tab | `usuario/.config/quickshell/hyperos` |
 | Animaciones de ventanas (minimizar hacia el icono) | `usuario/.config/picom`, `usuario/setup/minimizar.py` |
 | Inicio de sesión propio, como el bloqueo de la tablet (Qt 6 + LightDM) | `usuario/.local/share/hyperos/entrada` |
 | Pantalla de bloqueo a juego | `usuario/.local/share/hyperos/hyper-reloj.c`, `usuario/.config/gtk-3.0/gtk.css` |
-| Iconos nítidos en pantallas de poca resolución | `usuario/.local/share/hyperos/iconos.py`, `iconos-comunes.py`, `franjas.c` |
+| Iconos sueltos (sin placa blanca) y nítidos en pantallas de poca resolución | `usuario/.local/share/hyperos/iconos.py`, `iconos-comunes.py`, `franjas.c` |
 | Parche de picom: no dibuja lo tapado | `usuario/.local/share/hyperos/picom` |
 | Ajustes y gestor de archivos propios (Qt 6) | `usuario/.local/share/hyperos/ajustes` y `archivos` |
 | Scroll con el teclado, avisos de agentes, avisos de batería | `usuario/setup/teclas-raton.c`, `usuario/.local/bin` |
 | Preferencia para Chrome sobre los agentes de IA, revisión de píxeles | `usuario/setup/agentes`, `usuario/setup/pixeles.c` |
 | Batería, potencia, touchpad y memoria | `sistema/`, `usuario/setup/bateria`, `usuario/setup/potencia` |
-| Barra, atajos y marcos de XFCE | `xfce/` |
+| Atajos, marcos y barra de XFCE (oculta) | `xfce/` |
 | Medidas y fuentes consultadas | `documentos/investigacion.md` |
 
 La lista de cambios del sistema, con su motivo y cómo deshacer cada uno, está en [CAMBIOS.md](CAMBIOS.md).

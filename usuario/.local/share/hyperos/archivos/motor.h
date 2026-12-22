@@ -29,7 +29,7 @@ class Motor : public QObject {
 public:
     explicit Motor(QObject *p = nullptr); static Motor *uno();
     QString casa; std::shared_ptr<const Lista> indice(bool nuevo, std::atomic<bool> *para); QSet<QString> cortados;
-    QVariantList lugares() const; QVariantList discos() const; QList<QObject *> tareas() const; bool hayPegar() const; bool hayDeshacer() const { return !pila.isEmpty(); }
+    QVariantList lugares() const; QVariantList discos() const; QList<QObject *> tareas() const; bool hayPegar() const { return !pr.isEmpty() || pi; } bool hayDeshacer() const { return !pila.isEmpty(); }
     bool ocultos() const { return oc; } void ponOcultos(bool v); QString orden() const { return ord; } void ponOrden(const QString &v); bool baja() const { return bj; } void ponBaja(bool v); qreal zoom() const { return zm; } void ponZoom(qreal v);
     QStringList favoritos() const; QStringList volumenes() const;
     // ajustes
@@ -50,10 +50,10 @@ public:
     Q_INVOKABLE bool esDir(const QString &r) const; Q_INVOKABLE QString completa(const QString &t) const; Q_INVOKABLE void arrastra(QQuickItem *it, const QStringList &r, const QString &icono); Q_INVOKABLE QStringList separa(const QString &n) const { return ops::separaExt(n); } Q_INVOKABLE QString tam(double b) const { return tamTexto(qint64(b)); }
 Q_SIGNALS:
     void cambiaLugares(); void cambiaTareas(); void cambiaPortapapeles(); void cambiaDeshacer(); void cambiaAjustes(); void archivosCambiados(); void conflicto(const QVariantMap &c); void sinConflicto();
-    void aviso(const QString &texto, const QString &icono, bool deshacer); void sinApp(const QString &ruta); void medido(const QString &texto, bool fin); void montado(const QString &ruta); void nueva(const QString &ruta); void quierePestana(const QStringList &rutas); void quiereVer(const QStringList &rutas);
+    void aviso(const QString &texto, const QString &icono, bool deshacer); void sinApp(const QString &ruta); void medido(const QString &texto, bool fin); void montado(const QString &ruta); void nuevas(const QStringList &rutas, const QString &destino); void nueva(const QString &ruta); void quierePestana(const QStringList &rutas); void quiereVer(const QStringList &rutas);
 private:
     struct Deshecho { int tipo; QVector<ops::Par> p; QString texto; QStringList ids; }; // 0 mover, 1 copiar/crear, 2 papelera
     QSettings aj; bool oc, bj; QString ord; qreal zm; QList<Tarea *> ts; QVector<Deshecho> pila; void olvida(); QMutex turno; QSemaphore espera; std::atomic<bool> hayPregunta{false}; ops::Resp resp = ops::Omitir; bool respTodos = false; ops::Trabajo *preguntando = nullptr;
     QMutex mi; std::shared_ptr<const Lista> ind; qint64 cuandoInd = 0; std::shared_ptr<std::atomic<bool>> midiendo; mutable QSet<QString> marcados;
-    void lanza(const QString &titulo, std::function<void(ops::Trabajo &)> f, std::function<void(ops::Trabajo &)> fin); void trae(const QStringList &r, const QString &destino, bool mover); void leePortapapeles(QStringList *r, bool *cortar) const; void apunta(int tipo, const QVector<ops::Par> &p, const QString &t);
+    void lanza(const QString &titulo, std::function<void(ops::Trabajo &)> f, std::function<void(ops::Trabajo &)> fin); void trae(const QStringList &r, const QString &destino, bool mover, bool cortado = false); void ponPortapapeles(const QStringList &r, bool cortar); void ponCopiado(const QStringList &r, bool cortar, bool imagen); void guardaImagen(const QByteArray &d, const QString &ext); class Porta *porta; QStringList pr; bool pc = false, pi = false, pegando = false; QString dondeImagen; /* lo copiado: rutas, si es para mover, si es una imagen */ void apunta(int tipo, const QVector<ops::Par> &p, const QString &t);
 };

@@ -7,7 +7,10 @@ Item {
     anchors.fill: parent; visible: activa
     property var copias: []; property string filtro: ""; property real ahora: 0
     readonly property var lista: { const f = filtro.trim().toLowerCase(); return copias.map((c, i) => ({ id: c.id, img: c.img, texto: c.texto, t: c.t, i: i })).filter(c => !f || !c.img && c.texto.toLowerCase().includes(f)) }
-    function abre() { ahora = Date.now(); busca.text = ""; ls.currentIndex = 0; ls.positionViewAtBeginning(); busca.forceActiveFocus() }
+    property bool yendo: false; Timer { id: barre; interval: (300 + Math.min(4, v.copias.length) * 40) * Tema.lento; onTriggered: { v.limpia(); v.yendo = false } }
+    property int primera: 0   // la primera fila a la vista: por ella empieza la cascada
+    function vacia() { if (yendo) return; primera = Math.max(0, ls.indexAt(10, ls.contentY + 8)); yendo = true; barre.restart() }
+    function abre() { ahora = Date.now(); yendo = false; barre.stop(); busca.text = ""; ls.currentIndex = 0; ls.positionViewAtBeginning(); busca.forceActiveFocus() }
     function releva() { hoj.salta(1); cambio.va(1, 0); cam.viaja() }   // venia de los emojis: misma caja, solo cambia lo de dentro
     function cede() { hoj.salta(0) }
     readonly property real des: cambio.val; Resorte { id: cambio; z: 1; entra: .34; sale: .34; fin: .002 }
@@ -40,6 +43,7 @@ Item {
             displaced: Transition { Curva { property: "y"; duration: 420 } }
             remove: Transition { ParallelAnimation { NumberAnimation { property: "opacity"; to: 0; duration: 180 } Curva { property: "x"; to: 120; duration: 260 } } }
             delegate: Item { id: c; required property var modelData; required property int index; width: 544; height: modelData.img ? 92 : Math.min(74, tx.implicitHeight + 28)
+                readonly property real ido: gi.val; Resorte { id: gi; meta: v.yendo ? 1 : 0; z: 1; entra: .26; retraso: Tema.turno(Math.max(0, c.index - v.primera)) * .7 } opacity: 1 - ido; transform: Translate { x: 120 * c.ido }
                 Rectangle { id: fondo; anchors.fill: parent; radius: 18; color: c.index === ls.currentIndex ? "#38383b" : m.containsMouse ? "#323235" : "#2b2b2d"; Behavior on color { ColorAnimation { duration: 120 } } Hunde { id: h; zona: m; a: .98 } scale: h.val; layer { enabled: h.val !== 1; smooth: true }
                     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: e => e.button === Qt.MiddleButton ? v.borra(c.modelData.i) : v.pega(c.modelData.i) }
                     Text { id: tx; visible: !c.modelData.img; x: 18; y: 14; width: 420; text: c.modelData.img ? "" : c.modelData.texto.slice(0, 400).trim().replace(/\s*\n\s*/g, "\n"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }
@@ -54,7 +58,7 @@ Item {
             Text { text: v.filtro ? "Sin resultados" : "Lo que copies aparecerá aquí"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 14 } } }
         Item { visible: v.copias.length > 0 && !v.filtro; anchors { right: parent.right; rightMargin: 24; bottom: parent.bottom; bottomMargin: 10 } width: bt.width; height: 40
             Text { id: bt; anchors.verticalCenter: parent.verticalCenter; text: "Borrar todo"; color: mb.containsMouse ? "#5a9bff" : Tema.azul; font { family: Tema.letra; pixelSize: 15 } Hunde { id: hb; zona: mb; a: .94 } scale: hb.val; layer { enabled: hb.val !== 1; smooth: true } }
-            MouseArea { id: mb; anchors { fill: parent; margins: -6 } hoverEnabled: true; onClicked: v.limpia() } }
+            MouseArea { id: mb; anchors { fill: parent; margins: -6 } hoverEnabled: true; onClicked: v.vacia() } }
         Text { visible: v.copias.length > 0; x: 28; anchors { bottom: parent.bottom; bottomMargin: 20 } text: "Intro: pegar   •   Supr: quitar   •   Tab: emojis"; color: "#6c6c70"; font { family: Tema.letra; pixelSize: 13 } }
     }
 }

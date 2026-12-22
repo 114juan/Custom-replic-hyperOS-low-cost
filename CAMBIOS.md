@@ -26,6 +26,8 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | Cambio | Por qué | Deshacer |
 |---|---|---|
 | **Atajos** · `teclas-raton.service`, `70-uinput-rueda.rules`, `uinput.conf` | AltGr + flechas hace scroll; Ctrl + Alt + 2 escribe @. | Quitar `~/.config/autostart/teclas-raton.desktop` y los dos archivos de `/etc` |
+| **Barra superior propia** · en el panel (`Franja.qml`, `Gota.qml`) | Como la de la tablet: toma el color de la ventana de debajo, enseña lo que suena y se despliega. La de XFCE queda oculta, no quitada: `output-name` = `ninguna` en `xfce4-panel.xml`. | `xfconf-query -c xfce4-panel -p /panels/panel-1/output-name -r` |
+| **Sin `xfce4-clipman` al arrancar** · `~/.config/autostart/xfce4-clipman-plugin-autostart.desktop` con `Hidden=true` | A veces se bloquea y congela a cualquier programa que pregunte por el portapapeles. Lo copiado lo conserva `xfsettingsd` y el historial lo lleva el panel (Win + V). | Quitar esa línea |
 | **Inicio de sesión propio** · `greeter-session=hyper-entrada` en `/etc/lightdm/lightdm.conf`, `/usr/local/lib/hyper-entrada/`, `/usr/local/bin/hyper-entrada-sesion` | Igual que la pantalla de bloqueo de la tablet: negro, hora fina, carita y estado. Si se cae, se cuelga o no pinta en 12 s, abre solo el de fábrica. | `sudo bash ~/.local/share/hyperos/entrada/instala.sh --quita` |
 | **Inicio de reserva** · `/etc/lightdm/slick-greeter.conf` | El de fábrica, con el aspecto del escritorio. No quitar `lightdm-slick-greeter`: es la salida de emergencia. | Restaurar el del paquete |
 | **Pantalla de bloqueo** · `hyper-reloj` en `/usr/lib/xfce4-screensaver/` y su bloque en `~/.config/gtk-3.0/gtk.css` | Mismo diseño que el inicio de sesión. | Restaurar los dos archivos |

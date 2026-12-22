@@ -21,16 +21,17 @@ Window {
 
     // la hora: mismo sitio, tamano y letra que en el bloqueo
     Item { id: hora; x: w.px(62); y: w.px(200) - cifras.baselineOffset + 14 * (1 - ini.val); width: cifras.width; height: cifras.height; opacity: ini.val * (1 - fin.val); transformOrigin: Item.Left; scale: 1 + .04 * fin.val; layer { enabled: hora.scale !== 1; smooth: true }
-        property string va: Qt.formatTime(new Date(), "HH:mm")
+        function dice(d) { return Ent.h24 ? Qt.formatTime(d, "HH:mm") : ((d.getHours() + 11) % 12 + 1) + Qt.formatTime(d, ":mm") }   // 12 h sin "p. m.", como la tablet
+        property string va: dice(new Date())
         Text { id: cifras; text: hora.va; color: Tema.texto; opacity: cam.val; font { family: "MiSans Latin Normal"; pixelSize: w.px(78) } }
         Text { id: antes; color: Tema.texto; opacity: 1 - cam.val; visible: opacity > 0; font: cifras.font }
         Suave { id: cam; val: 1; meta: 1; dur: .5 }
-        Timer { running: true; repeat: true; triggeredOnStart: true; interval: 1000; onTriggered: { const d = new Date(), t = Qt.formatTime(d, "HH:mm"); if (t !== hora.va) { antes.text = hora.va; hora.va = t; cam.va(0, 1) } interval = 60040 - d.getSeconds() * 1000 - d.getMilliseconds() } } }
+        Timer { running: true; repeat: true; triggeredOnStart: true; interval: 1000; onTriggered: { const d = new Date(), t = hora.dice(d); if (t !== hora.va) { antes.text = hora.va; hora.va = t; cam.va(0, 1) } interval = 60040 - d.getSeconds() * 1000 - d.getMilliseconds() } } }
 
     // estado, arriba a la derecha
     Row { anchors { right: parent.right; rightMargin: w.px(24) } y: 9; spacing: 9; opacity: ini.val * (1 - fin.val)
         Simbolo { anchors.verticalCenter: parent.verticalCenter; visible: Ent.red; text: "wifi"; tam: 19; color: "#ececee" }
-        Bateria { anchors.verticalCenter: parent.verticalCenter; visible: Ent.bateria >= 0; nivel: Ent.bateria; carga: Ent.cargando } }
+        Bateria { anchors.verticalCenter: parent.verticalCenter; visible: Ent.bateria >= 0 && !Ent.cargando; nivel: Ent.bateria; carga: Ent.cargando } }
 
     // la carita: arriba en reposo; al pulsar una tecla baja y crece hasta quedar sobre la clave
     readonly property int medio: Math.round(height * .43)

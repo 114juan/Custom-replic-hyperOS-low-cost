@@ -2,7 +2,7 @@
 import QtQuick
 import "."
 Item { id: m
-    property var ops: []; property real px: 0; property real py: 0; property int cur: -1; property bool abierto: false; property var quieto: null; signal cerrado()
+    property var ops: []; property real px: 0; property real py: 0; property int cur: -1; property bool abierto: false; property var quieto: null; signal cerrado(); signal otro(real x, real y)
     // el raton solo elige si se mueve: que el menu salga debajo no cuenta
     function pasa(i, a, x, y) { const p = a.mapToItem(m, x, y); if (quieto && Math.abs(p.x - quieto.x) + Math.abs(p.y - quieto.y) > 2 && !ops[i].sep && !ops[i].off) cur = i; if (!quieto) quieto = p }
     anchors.fill: parent; visible: caja.k > .01; z: 80
@@ -11,7 +11,7 @@ Item { id: m
     function haz(i) { const o = ops[i]; if (!o || o.off || o.sep) return; cierra(); o.f() }
     function paso(d) { let i = cur; for (let n = 0; n < ops.length; n++) { i = (i + d + ops.length) % ops.length; if (!ops[i].sep && !ops[i].off) { cur = i; return } } }
     Keys.onPressed: e => { e.accepted = true; if (e.key === Qt.Key_Escape || e.key === Qt.Key_Menu) cierra(); else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab) paso(1); else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) paso(-1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) haz(cur) }
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; enabled: m.abierto; onPressed: m.cierra(); onWheel: w => {} }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; enabled: m.abierto; onPressed: e => { m.cierra(); if (e.button === Qt.RightButton) m.otro(e.x, e.y) } onWheel: w => {} }
     Rectangle { id: caja; property real k: m.abierto ? 1 : 0; Behavior on k { Curva { dura: m.abierto ? 260 : 150 } } width: 252; height: col.height + 14; x: Math.max(8, Math.min(m.width - width - 8, m.px)); y: Math.max(8, Math.min(m.height - height - 8, m.py)); radius: 18; color: "#242426"; border { width: 1; color: "#303033" }
         opacity: k; scale: .94 + .06 * k; layer.enabled: k < 1; layer.smooth: true; transformOrigin: m.px > x + width / 2 ? (m.py > y + height / 2 ? Item.BottomRight : Item.TopRight) : (m.py > y + height / 2 ? Item.BottomLeft : Item.TopLeft)
         MouseArea { anchors.fill: parent }

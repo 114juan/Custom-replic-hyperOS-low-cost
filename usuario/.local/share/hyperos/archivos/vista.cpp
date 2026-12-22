@@ -62,7 +62,7 @@ QVariant Vista::data(const QModelIndex &q, int r) const {
 }
 // ---- carga
 void Vista::abre(const QString &modo, const QString &ruta, const QString &el) {
-    const bool nuevo = modo != mo || ruta != ru || lugarNuevo; mo = modo; ru = ruta; lugarNuevo = nuevo; pideElige = el; if (nuevo) { fi.clear(); plegados.clear(); sale.clear(); tx.clear(); }
+    const bool nuevo = modo != mo || ruta != ru || lugarNuevo; mo = modo; ru = ruta; lugarNuevo = nuevo; pideElige = el; if (nuevo) { pideVarios.clear(); fi.clear(); plegados.clear(); sale.clear(); tx.clear(); }
     if (!ojo.directories().isEmpty()) ojo.removePaths(ojo.directories()); if (modo == "carpeta") ojo.addPath(ruta); recarga();
 }
 void Vista::recarga() {
@@ -81,6 +81,7 @@ void Vista::recarga() {
         if (*p) return; QMetaObject::invokeMethod(qApp, [=] { if (yo && yo->gen == g) yo->pon(l, e, yo->lugarNuevo, !yo->lugarNuevo); }, Qt::QueuedConnection); });
 }
 void Vista::busca(const QString &t) {
+    if (mo != "busca") return; // el buscador avisa con retraso: si ya se esta en una carpeta, la dejaba vacia
     tx = t.trimmed(); if (para) *para = true; auto p = para = std::make_shared<std::atomic<bool>>(false); const quint64 g = ++gen; if (tx.isEmpty()) { carga = false; Q_EMIT cambiaCarga(); pon({}, {}, false, false); return; }
     carga = true; Q_EMIT cambiaCarga(); const QString r = ru.isEmpty() ? Motor::uno()->casa : ru, q = tx; const bool oc = Motor::uno()->ocultos(); QPointer<Vista> yo(this);
     pozo()->start([=] { buscaEn(r, q, oc, p.get(), [=](const Lista &l) { QMetaObject::invokeMethod(qApp, [=] { if (yo && yo->gen == g) yo->pon(l, {}, false, false); }, Qt::QueuedConnection); }); QMetaObject::invokeMethod(qApp, [=] { if (yo && yo->gen == g) { yo->carga = false; Q_EMIT yo->cambiaCarga(); } }, Qt::QueuedConnection); });
@@ -104,13 +105,20 @@ void Vista::pon(Lista l, const QString &e, bool nuevo, bool conAnim) {
     if (!nuevo) { QHash<QString, int> n; for (const Entrada &x : std::as_const(todoD)) if (x.dir && x.hijos != -1) n[x.ruta] = x.hijos; if (!n.isEmpty()) for (Entrada &x : l) if (x.dir) x.hijos = n.value(x.ruta, -1); }
     todoD = std::move(l); er = e; if (mo != "busca") carga = false; sale.clear(); if (nuevo) { d.clear(); s.clear(); cu = an = -1; yy = 0; } filtra(); bool halla = false;
     if (!c.isEmpty()) for (int i = 0; i < d.size(); i++) if (d[i].ruta == c) { cu = an = i; halla = true; break; }
-    if (!halla && !nuevo && viejo >= 0) cu = an = qMin(viejo, int(d.size()) - 1); if (halla && !pideElige.isEmpty()) { s.fill(false); s[cu] = true; } pideElige.clear(); lugarNuevo = false; sumaSel(); mide(); if (nuevo) Q_EMIT cambiaLugar(); Q_EMIT cambiaCarga(); Q_EMIT cambiaCursor(); Q_EMIT cambiaFiltro(); Q_EMIT cargado(nuevo); if (conAnim) anima(antes); cuentaHijos();
+    if (!halla && !nuevo && viejo >= 0) cu = an = qMin(viejo, int(d.size()) - 1); if (halla && !pideElige.isEmpty()) { s.fill(false); s[cu] = true; } pideElige.clear(); lugarNuevo = false;
+    if (!pideVarios.isEmpty()) { int p = -1; for (int i = 0; i < d.size(); i++) if (pideVarios.contains(d[i].ruta)) { if (p < 0) { p = i; s.fill(false); } s[i] = true; } if (p >= 0) { cu = an = p; pideVarios.clear(); } }
+    sumaSel(); mide(); if (nuevo) Q_EMIT cambiaLugar(); Q_EMIT cambiaCarga(); Q_EMIT cambiaCursor(); Q_EMIT cambiaFiltro(); Q_EMIT cargado(nuevo); if (conAnim) anima(antes); cuentaHijos();
 }
 void Vista::cuentaHijos() {
     QStringList r; for (const Entrada &e : std::as_const(d)) if (e.dir) r << e.ruta; if (r.isEmpty()) return; const quint64 g = gen; const bool oc = Motor::uno()->ocultos(); QPointer<Vista> yo(this); auto p = para; if (!p) return;
     pozo()->start([=] { QHash<QString, int> n; for (const QString &x : r) { if (*p) return; n[x] = cuenta(x, oc); } QMetaObject::invokeMethod(qApp, [=] { if (!yo || yo->gen != g) return; for (Entrada &e : yo->todoD) if (e.dir) e.hijos = n.value(e.ruta, e.hijos); for (Entrada &e : yo->d) if (e.dir) e.hijos = n.value(e.ruta, e.hijos); if (!yo->cas.isEmpty()) Q_EMIT yo->dataChanged(yo->index(0), yo->index(int(yo->cas.size()) - 1), {Sub, Sub2}); }, Qt::QueuedConnection); });
 }
 void Vista::elige(const QString &r) { for (int i = 0; i < d.size(); i++) if (d[i].ruta == r) { pulsa(i, 0); return; } pideElige = r; }
+// lo que acaba de llegar queda elegido; si aun no esta en la lista, en cuanto se relea la carpeta. Devuelve si ya se ve
+bool Vista::eligeVarios(const QStringList &r) {
+    pideVarios = QSet<QString>(r.begin(), r.end()); int p = -1, n = 0; for (int i = 0; i < d.size(); i++) if (pideVarios.contains(d[i].ruta)) { n++; if (p < 0) p = i; } if (n < pideVarios.size()) return false;
+    s.fill(false); for (int i = 0; i < d.size(); i++) if (pideVarios.contains(d[i].ruta)) s[i] = true; pideVarios.clear(); an = p; ponCursor(p); sumaSel(); return true;
+}
 void Vista::ponFiltro(const QString &v) { if (fi == v) return; const auto a = visibles(); fi = v; filtra(); cu = an = -1; mide(); Q_EMIT cambiaFiltro(); Q_EMIT cambiaCursor(); anima(a); }
 // ---- grupos y colocacion
 void Vista::agrupaTodo() {

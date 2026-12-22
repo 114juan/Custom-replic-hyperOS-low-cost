@@ -30,7 +30,9 @@ QVariant Nucleo::recuerdo(const QString &k, const QVariant &d) const {
     const QVariant v = ensayo() && finge().contains(k) ? finge()[k] : aj().value(k, d);
     if (d.typeId() == QMetaType::Bool) return v.toBool(); if (d.typeId() == QMetaType::Int || d.typeId() == QMetaType::Double) return v.toDouble(); return v;
 }
-void Nucleo::recuerda(const QString &k, const QVariant &v) { finge()[k] = v; escribe("recordar " + k + " = " + v.toString(), [&] { aj().setValue(k, v); }); }
+void Nucleo::recuerda(const QString &k, const QVariant &v) { finge()[k] = v; escribe("recordar " + k + " = " + v.toString(), [&] { aj().setValue(k, v);
+    // la pantalla de inicio de sesion no puede leer la carpeta personal: su instalador deja este archivo a nombre de cada persona
+    if (k == "reloj") { QFile f("/var/lib/hyper-entrada/" + qEnvironmentVariable("USER")); if (f.exists() && f.open(QIODevice::WriteOnly)) f.write(v.toString().toUtf8()); } }); }
 void Nucleo::lanza(const QString &o) {
     escribe("abrir programa: " + o, [&] { const QStringList l = QProcess::splitCommand(o); if (l.isEmpty()) return; if (!QProcess::startDetached(l[0], l.mid(1), QDir::homePath())) avisa("No se pudo abrir «" + l[0] + "»", true); });
 }

@@ -27,6 +27,7 @@
         <value type="double" value="0.0235"/>
         <value type="double" value="1"/>
       </property>
+      <property name="output-name" type="string" value="ninguna"/>
     </property>
     <property name="panel-2" type="empty">
       <property name="autohide-behavior" type="uint" value="1"/>
@@ -210,7 +211,7 @@
     <property name="plugin-106" type="string" value="genmon">
       <property name="command" type="string" value="@HOME@/.local/bin/hyper-estado"/>
       <property name="use-label" type="bool" value="false"/>
-      <property name="update-period" type="int" value="5000"/>
+      <property name="update-period" type="int" value="86400000"/>
     </property>
   </property>
 </channel>

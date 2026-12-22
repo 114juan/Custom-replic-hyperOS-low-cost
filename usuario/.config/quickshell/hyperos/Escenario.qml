@@ -10,7 +10,7 @@ PanelWindow {
     readonly property bool plano: llano && modo === "abre" || modo === "emojis" || modo === "captura" || modo === "recorte" || modo === "copias" || modo === "menu" || modo === "mitad"
     // la barra de estado no se va: en el cajon, en Recientes y al abrir apps sigue arriba, como en la tablet
     property bool llena: false   // hay algo a pantalla completa: en la foto no hay barra
-    readonly property bool conBarra: !llena && (modo === "cajon" || modo === "recientes" || modo === "abre")
+    readonly property bool conBarra: !llena && (modo === "cajon" || modo === "recientes" || modo === "abre"); property var estado   // estado: lo que cuenta la barra
     property bool hayLinea: true; readonly property vector4d linea: hayLinea ? Qt.vector4d((ancho / 2 - 233) / ancho, (alto - 14) / alto, (ancho / 2 + 233) / ancho, (alto - 3) / alto) : Qt.vector4d(0, 0, 0, 0)   // donde esta la linea de gestos en la foto
     property var hueco: null; property alias foto: img; default property alias capas: escena.data
     signal foco(bool dar); signal lista(); signal retirada()
@@ -52,14 +52,16 @@ PanelWindow {
         readonly property real hunde: e.modo === "recientes" ? .07 : .03
         // la pantalla retrocede y se desenfoca
         readonly property bool mezcla: vidrio && r > 0 && bor_.status === Image.Ready
-        ShaderEffect { anchors.fill: parent; visible: fondo.mezcla; property var foto: img; property var bor: bor_; property vector2d tam: Qt.vector2d(width, height); property vector2d bt: Qt.vector2d(Math.max(1, bor_.implicitWidth), Math.max(1, bor_.implicitHeight)); property real r: fondo.r; property real hunde: fondo.hunde; property real velo: .78; property real tapa: ft.tapa; property color base: "#1c1c1e"; fragmentShader: "vidrio.frag.qsb" }
-        Foto { id: ft; borra: e.modo === "recientes" ? e.linea : Qt.vector4d(0, 0, 0, 0); tapa: barra.opacity > 0 ? 26 / e.alto : 0; anchors.centerIn: parent; width: e.ancho * (1 - fondo.hunde * fondo.r); height: e.alto * (1 - fondo.hunde * fondo.r); src: img; radio: 36 * Math.min(1, fondo.r * 3)
+        // ya quieto se guarda hecho: si no, se recalculaba entero en cada cuadro de la cascada, del desplazamiento o de una barra que se mueve
+        ShaderEffect { anchors.fill: parent; layer.enabled: fondo.r === 1 && visible; visible: fondo.mezcla; property var foto: img; property var bor: bor_; property vector2d tam: Qt.vector2d(width, height); property vector2d bt: Qt.vector2d(Math.max(1, bor_.implicitWidth), Math.max(1, bor_.implicitHeight)); property real r: fondo.r; property real hunde: fondo.hunde; property real velo: .78; property color base: "#1c1c1e"; fragmentShader: "vidrio.frag.qsb" }
+        Foto { id: ft; borra: e.modo === "recientes" ? e.linea : Qt.vector4d(0, 0, 0, 0); anchors.centerIn: parent; width: e.ancho * (1 - fondo.hunde * fondo.r); height: e.alto * (1 - fondo.hunde * fondo.r); src: img; radio: 36 * Math.min(1, fondo.r * 3)
             opacity: e.modo === "recientes" ? 1 - Math.min(1, fondo.r * 1.8) : 1 - fondo.r; visible: opacity > .005 && !fondo.mezcla }
         // Alt+Tab: la ventana que se despega (o vuelve) no puede verse tambien en la foto
         Rectangle { readonly property real s: 1 - fondo.hunde * fondo.r; visible: e.modo === "recientes" && e.hueco !== null && ft.visible; color: "black"; radius: visible && e.hueco.gw >= e.ancho - 2 ? 0 : 14 * s
             x: visible ? e.ancho / 2 + (e.hueco.gx - e.ancho / 2) * s : 0; y: visible ? e.alto / 2 + (e.hueco.gy - e.alto / 2) * s : 0; width: visible ? e.hueco.gw * s : 0; height: visible ? e.hueco.gh * s : 0 }
     }
     Item { id: escena; anchors.fill: parent }
-    ShaderEffect { id: barra; width: e.ancho; height: 26; property var src: img; property real alto: 26 / e.alto; fragmentShader: "barra.frag.qsb"; visible: opacity > 0 && !e.fuera
-        opacity: e.conBarra ? 1 : 0; Behavior on opacity { enabled: e.antes !== ""; NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } } }
+    // en el cajon, Recientes y al abrir sigue arriba; en las cortinas se aparta (la hora de los avisos crece desde ella)
+    FranjaVista { id: barra; width: e.ancho; e: e.estado; vale: !e.fuera; enabled: false; sinHora: e.modo === "avisos"; readonly property bool cortina: !e.llena && (e.modo === "avisos" || e.modo === "control" || e.modo === "energia")
+        visible: opacity > 0 && !e.fuera || e.conBarra || cortina; property real queda: e.conBarra ? 1 : 0; Behavior on queda { enabled: e.antes !== "" && !barra.cortina; NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } } opacity: cortina ? Math.max(0, 1 - fondo.r * 2.2) : queda }
 }

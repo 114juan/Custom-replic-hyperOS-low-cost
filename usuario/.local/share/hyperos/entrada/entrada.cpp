@@ -7,6 +7,7 @@
 #include <QTimer>
 #include <X11/XKBlib.h>
 static QString lee(const QString &f) { QFile a(f); return a.open(QIODevice::ReadOnly) ? QString::fromUtf8(a.readAll()).trimmed() : QString(); }
+bool Entrada::h24() const { return m_ensayo ? qEnvironmentVariableIsSet("HYPER_24") : lee("/var/lib/hyper-entrada/" + m_usuario) == "24"; }
 Entrada::Entrada(bool ensayo) : m_ensayo(ensayo) { mira(); auto *t = new QTimer(this); t->setInterval(20000); connect(t, &QTimer::timeout, this, &Entrada::mira); t->start(); }
 bool Entrada::conecta() {
     if (m_ensayo) { m_usuarios = {"persona"}; m_nombres = {"Persona"}; m_sesiones = {""}; pon(0); m_pide = true; return true; }

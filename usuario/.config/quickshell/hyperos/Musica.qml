@@ -3,7 +3,9 @@ import QtQuick
 Rectangle {
     id: m
     property var media: null; property bool corre: false; signal toca()
-    radius: 24; color: zona.containsMouse && !tira.containsMouse ? "#1b1b1d" : "#171717"; Behavior on color { ColorAnimation { duration: 160 } }
+    // enChapa: la dibuja Gota (fondo y caratula son suyos) y cada pieza entra a su turno
+    property bool enChapa: false; property var turno: i => 1; signal salida()
+    radius: 24; color: enChapa ? "transparent" : zona.containsMouse && !tira.containsMouse ? "#1b1b1d" : "#171717"; Behavior on color { ColorAnimation { duration: 160 } }
     readonly property real largo: media && media.lengthSupported && media.length > 0 && media.length < 360000 ? media.length : 0   // los directos dan una duracion absurda
     property real pos: 0; property real lleva: -1   // lleva: por donde va el dedo mientras se arrastra
     readonly property real parte: largo <= 0 ? 0 : lleva >= 0 ? lleva : Math.max(0, Math.min(1, pos / largo))
@@ -14,17 +16,19 @@ Rectangle {
     Timer { running: m.corre && m.media !== null && m.media.isPlaying; interval: 500; repeat: true; onTriggered: m.mira() }
     Timer { id: asienta; interval: 450; onTriggered: { m.lleva = -1; m.mira() } }   // tras soltar, no vuelve atras mientras el reproductor responde
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: m.toca() }
-    Caratula { x: 16; y: 16; width: 56; height: 56; url: m.visible && m.media ? m.media.trackArtUrl : "" }
-    Rotulo { pasea: true; x: 86; y: 20; width: m.width - 108; quieto: !m.corre; text: m.media ? m.media.trackTitle || m.media.identity : ""; tam: 18; peso: Font.Medium }
-    Rotulo { x: 86; y: 47; width: m.width - 108; quieto: !m.corre; text: m.media ? m.media.trackArtist || (m.media.trackTitle ? m.media.identity : "") : ""; color: Tema.tenue; tam: 14 }
-    Mando { x: m.width / 2 - 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoPrevious; icono: "skip_previous"; hacia: -1; onToca: m.media.previous() }
-    Mando { x: m.width / 2 - tam / 2; y: 90; tam: 38; icono: "play_arrow"; otro: "pause"; cambia: m.media !== null && m.media.isPlaying; onToca: if (m.media) m.media.togglePlaying() }
-    Mando { x: m.width / 2 + 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoNext; icono: "skip_next"; hacia: 1; onToca: m.media.next() }
-    Text { width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.reloj(m.lleva >= 0 && m.largo > 0 ? m.lleva * m.largo : m.pos); color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
-    Text { x: m.width - 82; width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.largo > 0 ? m.reloj(m.largo) : m.media && m.media.isPlaying ? "En vivo" : "00:00"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
+    Caratula { visible: !m.enChapa; x: 16; y: 16; width: 56; height: 56; url: m.visible && m.media ? m.media.trackArtUrl : "" }
+    Item { visible: m.enChapa; opacity: m.turno(1); x: m.width - 57; y: 30; width: 26; height: 26; Mando { tam: 26; icono: "cast"; onToca: m.salida() } }
+    Rotulo { pasea: true; opacity: m.turno(0); x: 86; y: 20; width: m.width - (m.enChapa ? 160 : 108); quieto: !m.corre; text: m.media ? m.media.trackTitle || m.media.identity : ""; tam: 18; peso: Font.Medium }
+    Rotulo { opacity: m.turno(1); x: 86; y: 47; width: m.width - (m.enChapa ? 160 : 108); quieto: !m.corre; text: m.media ? m.media.trackArtist || (m.media.trackTitle ? m.media.identity : "") : ""; color: Tema.tenue; tam: 14 }
+    Item { anchors.fill: parent; opacity: m.turno(2)
+        Mando { x: m.width / 2 - 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoPrevious; icono: "skip_previous"; hacia: -1; onToca: m.media.previous() }
+        Mando { x: m.width / 2 - tam / 2; y: 90; tam: 38; icono: "play_arrow"; otro: "pause"; cambia: m.media !== null && m.media.isPlaying; onToca: if (m.media) m.media.togglePlaying() }
+        Mando { x: m.width / 2 + 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoNext; icono: "skip_next"; hacia: 1; onToca: m.media.next() } }
+    Text { opacity: m.turno(3); width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.reloj(m.lleva >= 0 && m.largo > 0 ? m.lleva * m.largo : m.pos); color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
+    Text { opacity: m.turno(3); x: m.width - 82; width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.largo > 0 ? m.reloj(m.largo) : m.media && m.media.isPlaying ? "En vivo" : "00:00"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
     Resorte { id: gordo; meta: tira.pressed ? 1 : tira.containsMouse ? .5 : 0; z: 1; entra: .24; sale: .3 }
     Rectangle {
-        id: riel; x: 86; y: 159 - height / 2; width: m.width - 172; height: 6 + 6 * gordo.val; radius: height / 2; color: "#333336"
+        id: riel; opacity: m.turno(3); x: 86; y: 159 - height / 2; width: m.width - 172; height: 6 + 6 * gordo.val; radius: height / 2; color: m.enChapa ? "#3dffffff" : "#333336"
         Rectangle { width: riel.height + (riel.width - riel.height) * m.parte; height: riel.height; radius: height / 2; color: m.largo > 0 ? "#ececee" : "#9a9a9e" }
         MouseArea {
             id: tira; anchors { fill: parent; topMargin: -12; bottomMargin: -12 } hoverEnabled: true; enabled: m.largo > 0 && m.media !== null && m.media.canSeek; preventStealing: true

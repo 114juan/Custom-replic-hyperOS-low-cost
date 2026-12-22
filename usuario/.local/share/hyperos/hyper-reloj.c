@@ -16,9 +16,11 @@ static Display *d; static Window w; static int an, al;
 static int calla(Display *x, XErrorEvent *e) { return 0; }
 static int adios(Display *x) { _exit(0); }
 static int lee(const char *f, char *o, int n) { FILE *a = fopen(f, "r"); if (!a) return 0; int r = fgets(o, n, a) != 0; fclose(a); if (r) o[strcspn(o, "\n")] = 0; return r; }
-static int nivel, carga, red;
+static int nivel, carga, red, h24;
 static void mira(void) {   /* bateria, corriente y Wi-Fi, sin programas de por medio */
-  char r[300], t[64]; struct dirent *x; DIR *q; nivel = -1; carga = red = 0;
+  char r[300], t[64]; struct dirent *x; DIR *q; nivel = -1; carga = red = h24 = 0;
+  /* 12 h sin "p. m.", como la tablet, salvo que en Ajustes se pida de 24 */
+  { const char *c = getenv("HOME"); snprintf(r, 300, "%.200s/.config/hyper-ajustes/recuerdos.ini", c ? c : ""); FILE *a = fopen(r, "r"); if (a) { while (fgets(t, 64, a)) if (!strncmp(t, "reloj=24", 8)) h24 = 1; fclose(a); } }
   if ((q = opendir("/sys/class/power_supply"))) { while ((x = readdir(q))) { if (x->d_name[0] == '.') continue; snprintf(r, 300, "/sys/class/power_supply/%.200s/type", x->d_name); if (!lee(r, t, 64)) continue;
       if (!strcmp(t, "Battery") && nivel < 0) { snprintf(r, 300, "/sys/class/power_supply/%.200s/capacity", x->d_name); if (lee(r, t, 64)) nivel = atoi(t); } else if (!strcmp(t, "Mains")) { snprintf(r, 300, "/sys/class/power_supply/%.200s/online", x->d_name); if (lee(r, t, 64) && t[0] == '1') carga = 1; } } closedir(q); }
   if ((q = opendir("/sys/class/net"))) { while ((x = readdir(q))) { if (x->d_name[0] == '.') continue; snprintf(r, 300, "/sys/class/net/%.200s/wireless", x->d_name); if (access(r, F_OK)) continue; snprintf(r, 300, "/sys/class/net/%.200s/operstate", x->d_name); if (lee(r, t, 64) && !strcmp(t, "up")) red = 1; } closedir(q); }
@@ -29,13 +31,14 @@ static cairo_t *abre(cairo_surface_t *s, double x, double y, double w, double h)
 static void cierra(cairo_t *c) { cairo_pop_group_to_source(c); cairo_paint(c); cairo_destroy(c); }
 /* Mismas medidas que hyper-entrada (el inicio de sesion): hora a la izquierda, carita arriba en el centro y estado a la derecha */
 static void pinta(double a) {
-  time_t t = time(0); struct tm m; localtime_r(&t, &m); char h[8]; strftime(h, 8, "%H:%M", &m); double e = al / 768.0; if (620 * e < 40) return; if (e < .8) e = .8;
+  time_t t = time(0); struct tm m; localtime_r(&t, &m); char h[8]; strftime(h, 8, h24 ? "%H:%M" : "%-I:%M", &m); double e = al / 768.0; if (620 * e < 40) return; if (e < .8) e = .8;
   cairo_surface_t *s = cairo_xlib_surface_create(d, w, DefaultVisual(d, DefaultScreen(d)), an, al);
   cairo_t *c = abre(s, 0, 100 * e, 620 * e, 190 * e); cairo_select_font_face(c, "MiSans Latin Normal", 0, 0); cairo_set_font_size(c, round(78 * e)); gris(c, .95, a); cairo_move_to(c, round(62 * e), round(200 * e)); cairo_show_text(c, h); cierra(c);
   double l = round(28 * e), x = round((an - l) / 2), y = round(36 * e); c = abre(s, x - 2, y - 2, l + 4, l + 4);   /* carita */
   cairo_translate(c, x + l / 2, y + l / 2); cairo_scale(c, l / 2, l / 2); gris(c, .785, a); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); double g = 2 * fmax(2, l * .066) / l; cairo_set_line_width(c, g); cairo_arc(c, 0, 0, 1 - g / 2 - 1 / l, 0, 2 * M_PI); cairo_stroke(c);
   cairo_set_line_width(c, .19); for (int i = -1; i < 2; i += 2) { cairo_move_to(c, i * .31, -.235); cairo_line_to(c, i * .31, -.025); } cairo_stroke(c); cairo_set_line_width(c, .11); cairo_move_to(c, -.24, .24); cairo_curve_to(c, -.08, .387, .08, .387, .24, .24); cairo_stroke(c); cierra(c);
-  double r = an - round(24 * e); c = abre(s, r - 70, 4, 74, 26);   /* estado */
+  double r = an - round(24 * e); c = abre(s, r - 70, 4, 74, 26);   /* estado; la bateria, solo mientras se gasta */
+  if (carga) nivel = -1;
   if (nivel >= 0) { x = r - 30; y = 11; char b[8]; cairo_text_extents_t z; snprintf(b, 8, "%d", nivel); pild(c, x, y, 27, 15, 5); gris(c, .42, a); cairo_fill(c); cairo_save(c); cairo_rectangle(c, x, y, round(27 * fmax(.08, nivel / 100.)), 15); cairo_clip(c); pild(c, x, y, 27, 15, 5);
     if (carga) cairo_set_source_rgb(c, .204 * a, .78 * a, .349 * a); else if (nivel <= 20) cairo_set_source_rgb(c, .98 * a, .22 * a, .18 * a); else gris(c, .927, a); cairo_fill(c); cairo_restore(c); pild(c, x + 28, y + 5, 2, 5, 1); gris(c, nivel > 97 ? .927 : .42, a); cairo_fill(c);
     cairo_select_font_face(c, "MiSans Latin", 0, CAIRO_FONT_WEIGHT_BOLD); cairo_set_font_size(c, 11); cairo_text_extents(c, b, &z); gris(c, .04, a); cairo_move_to(c, round(x + 13.5 - z.x_advance / 2), y + 11.5); cairo_show_text(c, b); }

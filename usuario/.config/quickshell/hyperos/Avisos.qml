@@ -5,7 +5,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 Item {
     id: a
-    property bool activa: false; property bool vivo: false
+    property bool activa: false; property bool vivo: false; property color tinta: Tema.texto   // tinta: color de la hora en la barra, de donde sale
     signal ajustes(); signal fuera(); signal control(); signal ventana(string clave, string nombre)
     anchors.fill: parent; visible: activa
     property var grupos: []; property var abiertos: ({}); property int sel: -1; property bool limpia: false; property string yendo: ""
@@ -66,11 +66,13 @@ Item {
     // entre capas (avisos <-> control) la hora no viaja a la barra, que esta tapada: se funde en su sitio
     property bool paso: false; property bool viene: false; Resorte { id: pas; meta: a.paso ? 0 : 1; z: 1; entra: .34; sale: .2 }
     onVivoChanged: if (vivo && viene) { hh.salta(1); pas.va(0, 1) } else if (vivo) pas.salta(1)
-    Rectangle { x: 6; width: 46; height: 26; color: "#000000"; opacity: 1 - Math.min(1, a.h * 2) }
     Text {
-        id: hora; opacity: pas.val; transformOrigin: Item.TopLeft; x: 12 + (a.px - 12) * a.h; y: 5 + 15 * a.h; scale: .29 + .71 * a.h; layer { enabled: a.h !== 1; smooth: true; mipmap: true }
-        text: Qt.formatTime(reloj.date, "HH:mm"); color: Tema.texto; font { family: Tema.letra; pixelSize: 46; weight: Font.Light }
+        id: hora; opacity: pas.val * Math.min(1, a.h * 2.2); transformOrigin: Item.TopLeft; x: 24 + (a.px - 24) * a.h; y: a.y0 + (20 - a.y0) * a.h; scale: a.s0 + (1 - a.s0) * a.h; layer { enabled: a.h !== 1; smooth: true; mipmap: true }
+        text: Tema.hora(reloj.date); color: Tema.texto; font { family: Tema.letra; pixelSize: 46; weight: Font.Light }
     }
+    // sale con el grosor de la barra y se afina al crecer
+    readonly property real s0: 15 / 46; readonly property real y0: (Tema.barra - hora.implicitHeight * s0) / 2
+    Text { visible: opacity > 0; opacity: pas.val * Math.max(0, 1 - a.h * 1.8); transformOrigin: Item.TopLeft; x: hora.x; y: hora.y; scale: hora.scale; layer { enabled: true; smooth: true; mipmap: true } text: hora.text; color: a.tinta; font { family: Tema.letra; pixelSize: 46; weight: Font.DemiBold; features: ({ "tnum": 1 }) } }
     component Turno: Item { id: tu; property int fila: 0; readonly property real k: tk.val; Resorte { id: tk; meta: a.vivo ? 1 : 0; retraso: 170 + Tema.turno(tu.fila); entra: .46; sale: .22 } opacity: k; transform: Translate { y: -14 * (1 - tu.k) } }
     Turno { x: a.px; y: 76; width: 614; height: 24
         Text { x: 2; text: Qt.locale("es_CO").toString(reloj.date, "ddd, d 'de' MMM"); color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }

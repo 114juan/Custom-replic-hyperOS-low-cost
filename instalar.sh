@@ -32,6 +32,10 @@ if [ "$modo" = ver ] || [ "$modo" = --usuario ]; then
     echo "Compilo los programas pequeños:"; b=$HOME/.local/bin; h=$HOME/.local/share/hyperos; mkdir -p "$b"
     gcc -O2 -o "$b/teclas-raton" "$HOME/setup/teclas-raton.c" -lX11 -lXtst -lm && echo "  teclas-raton"
     # shellcheck disable=SC2046
+    gcc -O2 -o "$b/agentes-suave" "$HOME/setup/agentes/agentes-suave.c" $(pkg-config --cflags --libs libsystemd) && echo "  agentes-suave"
+    # shellcheck disable=SC2046
+    gcc -O2 -o "$b/pixeles" "$HOME/setup/pixeles.c" $(pkg-config --cflags --libs cairo-xlib xext x11) && echo "  pixeles"
+    # shellcheck disable=SC2046
     gcc -O2 -o "$b/hyper-ventanas" "$h/hyper-ventanas.c" -lX11 -lXext -lXcomposite -lXi -lXfixes -lXdamage -lm && echo "  hyper-ventanas"
     # shellcheck disable=SC2046
     gcc -O2 -o "$b/hyper-mostrar" "$h/hyper-mostrar.c" $(pkg-config --cflags --libs gio-2.0) && echo "  hyper-mostrar"

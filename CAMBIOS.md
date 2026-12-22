@@ -7,7 +7,7 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | Cambio | Por qué | Deshacer |
 |---|---|---|
 | **Porcentaje de batería real** · `bateria-real.service` | El controlador de la placa deja la carga clavada en 100 %. Se carga en marcha una tabla ACPI que le pregunta al chip de la propia batería. No toca el BIOS ni el arranque. | `sudo systemctl disable --now bateria-real` |
-| **Procesador a 9 W** · `potencia-cpu.service` | De fábrica se limita a 6 W. Sostiene 2,49 GHz en vez de 1,79 con el cargador puesto. Baja a 7,5 o 6 W por temperatura, y a 6 W con batería. | `sudo systemctl disable --now potencia-cpu` |
+| **Procesador a 9 W** · `potencia-cpu.service` | De fábrica se limita a 6 W. Sostiene 2,49 GHz en vez de 1,79 con el cargador puesto. Baja a 7,5 W (placa a 63 °C o chip a 80 °C), a 6 W (66 u 85 °C) y a 6 W con batería. Al desplazarse por una página en Chrome, de 41 a 57 cuadros por segundo. El primer tope, 50 °C en la placa, dejaba el refuerzo sin efecto: en uso normal ronda los 60 °C. | `sudo systemctl disable --now potencia-cpu` |
 | **Touchpad en modo ratón** · `touchpad-modo-raton.service` | En el modo normal genera toques fantasma. Se pierden los gestos. | `sudo systemctl disable --now touchpad-modo-raton` |
 
 ## Memoria y fluidez
@@ -18,6 +18,8 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | **Memoria y disco** · `/etc/sysctl.d/99-hyperos-fluidez.conf` | Usa pronto la memoria comprimida y escribe en tandas pequeñas para evitar tirones. | Borrar el archivo y reiniciar |
 | **Gráfica y memoria** · `/etc/tmpfiles.d/hyperos-fluidez.conf` | Mínimo de 350 MHz en la gráfica al trabajar; protege lo usado en el último segundo. | Borrar el archivo y reiniciar |
 | **Prioridad del panel** · `/etc/security/limits.d/90-hyperos.conf` | Permite dar prioridad al panel y al compositor. | Borrar el archivo y volver a entrar |
+| **Preferencia para Chrome** · `agentes-suave.service` y `agentes.slice` (de usuario) | Aparta lo pesado que lanzan los agentes de IA a un grupo con peso mínimo. Con dos tareas a tope, los cuadros perdidos en Chrome bajan del 45 al 17 %. `nice` no basta: Chrome está en otro grupo de systemd y solo cuenta el peso del grupo. | `systemctl --user disable --now agentes-suave` |
+| **Claude Code sin animaciones** · `prefersReducedMotion` en `~/.claude/settings.json` (no se guarda aquí) | Redibujaban la terminal sin parar: de un 10 a un 1 % de un núcleo. | Quitar esa línea |
 
 ## Escritorio y teclado
 
@@ -32,6 +34,13 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | **Avisos de conexión de `nm-applet`** desactivados | Los da el panel con una píldora. | `gsettings reset org.gnome.nm-applet disable-connected-notifications` (y `disable-disconnected-notifications`) |
 | **Pesos de MiSans** · `/etc/fonts/conf.d/09-misans-pesos.conf` | Que cada grosor de la letra se elija bien. | Borrar el archivo |
 | **Ajustes del fondo** · `/usr/local/bin/xfdesktop-settings` | El clic derecho en el escritorio abre los ajustes propios. | Borrar el archivo |
+
+## Herramientas
+
+| Orden | Para qué |
+|---|---|
+| `pixeles` | Colores lisos para revisar la pantalla. Un clic sobre una línea o un punto atascado hace parpadear esa franja 20 minutos. **Parpadea: no usar con epilepsia fotosensible.** |
+| `pixeles reinicia` | Apaga el panel 4 segundos y lo vuelve a encender. |
 
 ## Programas y red
 
@@ -52,4 +61,5 @@ comprueba-equipo
 - El inicio de sesión propio en un arranque real: se ha probado en una pantalla virtual y con una copia aparte de LightDM.
 - La píldora de auriculares con unos auriculares de verdad.
 - `bateria-real` tras reiniciar, tras suspender y con el núcleo 7.3. Con el 7.3 solo se ha contrastado con su código fuente.
-- `potencia-cpu` tras reiniciar y tras suspender.
+- `potencia-cpu` y `agentes-suave` tras reiniciar y tras suspender.
+- `pixeles reinicia` en la pantalla real.

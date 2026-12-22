@@ -15,10 +15,11 @@ ok "touchpad sin dedo fantasma" 'S touchpad-modo-raton && grep -q ImExPS /sys/mo
 ok "atajos de scroll y arroba" 'systemctl --user is-active teclas-raton && [ -w /dev/uinput ] && [ -f ~/.config/autostart/teclas-raton.desktop ]'
 echo "Escritorio"
 ok "avisos de los agentes" 'U avisa-agentes'
+ok "Chrome tiene preferencia sobre los agentes" 'U agentes-suave && [ "$(systemctl --user show agentes.slice -p CPUWeight --value)" = idle ]'
 ok "panel en marcha" 'pgrep -f "quickshell -c hyperos"'
 ok "compositor en marcha" 'pgrep -x picom'
 ok "minimizar hacia el icono" 'grep -q _HYPER_ICONO ~/.config/picom/picom.conf && grep -q huecosPuestos $Q/shell.qml'
-ok "batería en la barra solo sin cargador" 'grep -q cycle_count ~/.local/bin/hyper-estado && grep -q "percentage \* 100" $Q/Control.qml'
+ok "batería en la barra solo sin cargador" 'grep -q cycle_count ~/.local/bin/hyper-estado && grep -q "visible: UPower.onBattery" $Q/Control.qml'
 echo "Chrome"
 ok "navegador predeterminado" '[ "$(xdg-settings get default-web-browser)" = google-chrome.desktop ]'
 ok "bloqueador de publicidad preparado" '[ -f /usr/share/google-chrome/extensions/ddkjiahejlhfcafbddmgiahcphecmpfh.json ]'

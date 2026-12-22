@@ -56,10 +56,14 @@
 ~/setup/touchpad-modos.py -> usuario/setup/touchpad-modos.py
 ~/setup/1-sistema.sh -> usuario/setup/1-sistema.sh
 ~/setup/potencia -> usuario/setup/potencia
+~/setup/agentes/agentes-suave.c -> usuario/setup/agentes/agentes-suave.c
+~/setup/pixeles.c -> usuario/setup/pixeles.c
 ~/setup/bateria -> usuario/setup/bateria
 
 # Arranque de la sesión
 ~/.config/systemd/user/avisa-agentes.service -> usuario/.config/systemd/user/avisa-agentes.service
+~/.config/systemd/user/agentes.slice -> usuario/.config/systemd/user/agentes.slice
+~/.config/systemd/user/agentes-suave.service -> usuario/.config/systemd/user/agentes-suave.service
 ~/.config/systemd/user/bateria-vigila.service -> usuario/.config/systemd/user/bateria-vigila.service
 ~/.config/systemd/user/teclas-raton.service -> usuario/.config/systemd/user/teclas-raton.service
 ~/.config/systemd/user/hyper-mostrar.service -> usuario/.config/systemd/user/hyper-mostrar.service

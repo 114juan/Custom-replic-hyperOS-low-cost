@@ -1,0 +1,5 @@
+[Unit]
+Description=Trabajo pesado de los agentes: cede el procesador a Chrome y al escritorio
+
+[Slice]
+CPUWeight=idle

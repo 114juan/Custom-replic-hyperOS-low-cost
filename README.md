@@ -18,6 +18,7 @@ Está pensado y medido en un **HP Stream 14** (Celeron N4000 de 2 núcleos sin A
 | Parche de picom: no dibuja lo tapado | `usuario/.local/share/hyperos/picom` |
 | Ajustes y gestor de archivos propios (Qt 6) | `usuario/.local/share/hyperos/ajustes` y `archivos` |
 | Scroll con el teclado, avisos de agentes, avisos de batería | `usuario/setup/teclas-raton.c`, `usuario/.local/bin` |
+| Preferencia para Chrome sobre los agentes de IA, revisión de píxeles | `usuario/setup/agentes`, `usuario/setup/pixeles.c` |
 | Batería, potencia, touchpad y memoria | `sistema/`, `usuario/setup/bateria`, `usuario/setup/potencia` |
 | Barra, atajos y marcos de XFCE | `xfce/` |
 | Medidas y fuentes consultadas | `documentos/investigacion.md` |

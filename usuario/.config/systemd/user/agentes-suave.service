@@ -1,0 +1,12 @@
+# Quitar: systemctl --user disable --now agentes-suave
+[Unit]
+Description=Aparta el trabajo pesado de los agentes para que Chrome vaya fluido
+
+[Service]
+ExecStart=%h/.local/bin/agentes-suave
+Restart=always
+RestartSec=5
+MemoryMax=32M
+
+[Install]
+WantedBy=default.target

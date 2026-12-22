@@ -132,7 +132,9 @@ ShellRoot {
         const c = dock.centro(id); porLanzar = { a: a, x: c[0] + (esc.ancho - 560) / 2, y: c[1] + esc.alto - dock.implicitHeight }; espera = "abre"; alt.write("fotol\n"); sinFoto.restart()
     }
     // con una capa abierta: el icono pulsado crece hasta la ventana que ya existia
-    function traeDesde(ic, w, x, y) { if (w.min || !w.gw || !esc.vivo) return false; lan.va(ic, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); abierto = ""; lan.trae(w); return true }
+    // si ya se ve (no hay otra delante que la tape entera), crecer desde el boton la mostraria dos veces: se activa sin mas
+    function aLaVista(w) { const v = rec.ventanas, i = v.indexOf(w); return !w.min && !v.slice(0, Math.max(0, i)).some(o => !o.min && o.gw && o.gx <= w.gx + 2 && o.gy <= w.gy + 2 && o.gx + o.gw >= w.gx + w.gw - 2 && o.gy + o.gh >= w.gy + w.gh - 2) }
+    function traeDesde(ic, w, x, y) { if (w.min || !w.gw || !esc.vivo || aLaVista(w)) return false; lan.va(ic, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); abierto = ""; lan.trae(w); return true }
     // Win+1..5: como en Windows, abre la app, la trae o la minimiza
     function teclaDock(i) {
         const a = dockApps[i]; if (!a || espera) return

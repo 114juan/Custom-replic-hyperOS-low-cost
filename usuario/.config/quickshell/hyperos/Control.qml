@@ -98,7 +98,7 @@ Item {
             Redondo { id: r5; orden: 3; icono: "settings"; gesto: "gira"; nombre: "Ajustes"; onToca: { const p = r5.mapToItem(c, 41, 31); c.app("hyper-ajustes", p.x, p.y) } }
             Redondo { orden: 3; icono: "content_paste"; gesto: "salta"; nombre: "Portapapeles"; onToca: c.copiado() }
             Redondo { orden: 4; icono: c.graba ? "stop_circle" : "videocam"; muda: true; gesto: ""; nombre: c.graba ? "Detener" : "Grabar"; on: c.graba; tinte: Tema.rojo; onToca: { if (c.luego !== "") return; c.graba = !c.graba; c.trasGesto("$HOME/.local/bin/hyper-graba") } }
-            Redondo { orden: 4; icono: "monitoring"; gesto: "sube"; nombre: "Tareas"; onToca: c.corre("xfce4-taskmanager", true) }
+            Redondo { id: r7; orden: 4; icono: "monitoring"; gesto: "sube"; nombre: "Tareas"; onToca: { const p = r7.mapToItem(c, 41, 31); c.app("xfce4-taskmanager", p.x, p.y) } }
             Redondo { orden: 4; icono: "lock"; gesto: "cierra"; nombre: "Bloquear"; onToca: c.trasGesto("xflock4") }
             Redondo { orden: 4; icono: "power_settings_new"; nombre: "Apagar"; onToca: c.energia() } }
     }

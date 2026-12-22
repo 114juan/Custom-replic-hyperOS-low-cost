@@ -70,6 +70,9 @@ def terminal(c,T,z,K):
     base(c,T,hexa("3a3d42"),hexa("17181a")); g=max(2,round(18*z/256))*K; Q=lambda v: v*T/256; y=round(170*z/256)*K+(g/K%2)*K/2
     c.set_source_rgb(1,1,1); c.set_line_width(g); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
     c.move_to(Q(74),Q(88)); c.line_to(Q(114),Q(128)); c.line_to(Q(74),Q(168)); c.stroke(); c.move_to(Q(134),y); c.line_to(Q(184),y); c.stroke()
+def placa(dibuja):   # una placa cuadrada pesa mas a la vista que un circulo o un dibujo suelto: va algo mas pequena para que todos parezcan igual de grandes
+    def d(c,T,z,K): y=2*round(.92*z/2); c.translate((z-y)/2*K,(z-y)/2*K); dibuja(c,y*K,y,K)
+    return d
 def recorte(f):
     pb=GdkPixbuf.Pixbuf.new_from_file(f)
     def d(c,T,z,K): forma(c,T); c.clip(); centra(c,T,pb,T*1.03)
@@ -126,8 +129,8 @@ def main():
         if not n or "/" in n and not os.path.exists(n): continue
         clave=n.lower(); dest=os.path.splitext(os.path.basename(n))[0] if "/" in n else n
         try:
-            if clave in PROPIOS: s=PROPIOS[clave]
-            elif clave in CAPT and os.path.exists(f"{REC}/{CAPT[clave]}.png"): s=recorte(f"{REC}/{CAPT[clave]}.png")
+            if clave in PROPIOS: s=placa(terminal) if PROPIOS[clave] is terminal else PROPIOS[clave]
+            elif clave in CAPT and os.path.exists(f"{REC}/{CAPT[clave]}.png"): s=placa(recorte(f"{REC}/{CAPT[clave]}.png"))
             elif "/" in n: s=app(lambda caja,f=n: f)
             else:
                 i=it.lookup_icon(n,N,Gtk.IconLookupFlags.FORCE_SIZE)

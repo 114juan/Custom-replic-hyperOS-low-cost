@@ -27,6 +27,9 @@ Item {
     readonly property var btCon: bt ? Bluetooth.devices.values.find(x => x.connected) : null
     readonly property var media: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     function corre(a, cierra) { if (cierra) c.fuera(); Quickshell.execDetached(["sh", "-c", (cierra ? "sleep 0.5; " : "") + a]) }
+    // bloquear y grabar cierran el panel: antes se deja ver el gesto del icono (el total es el mismo que cerrando al momento)
+    property string luego: ""; function trasGesto(a) { if (luego !== "") return; luego = a; relojGesto.restart() }
+    Timer { id: relojGesto; interval: 210 * Tema.lento; onTriggered: { const a = c.luego; c.luego = ""; c.fuera(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; " + a]) } }
     function lee() { estado.running = true }
     property int nav: -1
     readonly property var piezas: [f0, f1].concat(Array.from(malla.children).filter(x => x.icono !== undefined))
@@ -44,7 +47,7 @@ Item {
     }
     function mira() { if (!estado.running) estado.running = true }
     function silencia() { c.dnd = !c.dnd; c.corre("xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s " + c.dnd) }
-    Process { id: estado; command: ["sh", "-c", "echo $(nmcli radio wifi) $(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null || echo false) $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED && echo no || echo si) $(pgrep -x ffmpeg >/dev/null && echo si || echo no) $(xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/presentation-mode 2>/dev/null || echo false) $(grep -qs 'activo=true' $HOME/.config/hyper-ajustes/recuerdos.ini && echo si || echo no)"]
+    Process { id: estado; command: ["sh", "-c", "echo $(nmcli radio wifi) $(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null || echo false) $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED && echo no || echo si) $($HOME/.local/bin/hyper-graba --graba && echo si || echo no) $(xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/presentation-mode 2>/dev/null || echo false) $(grep -qs 'activo=true' $HOME/.config/hyper-ajustes/recuerdos.ini && echo si || echo no)"]
         stdout: StdioCollector { onStreamFinished: { const p = text.trim().split(" "); c.avion = p[0] !== "enabled"; c.dnd = p[1] === "true"; c.micro = p[2] === "si"; c.graba = p[3] === "si"; c.despierto = p[4] === "true"; c.noche = p[5] === "si" } } }
     Item { id: teclas; focus: true; Keys.onPressed: e => { c.mueve(e); e.accepted = true } }
     component Ficha: Rectangle { id: f; property int orden: 0; readonly property real k: fk.val; Resorte { id: fk; meta: c.vivo ? 1 : 0; retraso: 170 + Tema.turno(f.orden); entra: .46; sale: .22 } opacity: f === f0 ? (c.tapa > 0 ? 0 : k) : k * Math.max(0, 1 - c.tapa * 1.8); transform: Translate { y: -14 * (1 - f.k) } Luz { id: fl; on: f.on; raton: fm; radio: 24 } Behavior on color { enabled: !fl.visible; ColorAnimation { duration: 260 } } border { width: c.nav >= 0 && c.piezas[c.nav] === f ? 3 : 0; color: Tema.azul } property string icono; property string otro: ""; property string gesto: ""; property bool busca: false; property string titulo; property string sub; property bool on; property bool mas: false; signal toca(); signal largo(); onToca: if (otro === "") fi.haz()
@@ -55,9 +58,9 @@ Item {
             Rotulo { width: parent.width; quieto: !c.vivo; text: f.sub; color: fl.claroEn(94, 46) ? "#707074" : Tema.tenue; Behavior on color { ColorAnimation { duration: 140 } } tam: 12 } }
         MouseArea { id: fm; anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: e => e.button === Qt.RightButton || f.mas && e.x > f.width - 40 ? f.largo() : f.toca(); onPressAndHold: f.largo() }
         Simbolo { visible: f.mas; x: f.width - 30; anchors.verticalCenter: parent.verticalCenter; text: "chevron_right"; tam: 20; color: fl.claroEn(152, 36) ? "#8a8a8e" : Tema.tenue } }
-    component Redondo: Column { id: r; property string icono; property string otro: ""; property bool tachado: false; property string gesto: "late"; onToca: if (otro === "") ri.haz(); property string nombre; property bool on; property color tinte: Tema.azul; signal toca(); width: 82; spacing: 5; property int orden: 0; readonly property real k: rk.val; Resorte { id: rk; meta: c.vivo ? 1 : 0; retraso: 170 + Tema.turno(r.orden); entra: .46; sale: .22 } opacity: k * Math.max(0, 1 - c.tapa * 1.8); transform: Translate { y: -14 * (1 - r.k) }
+    component Redondo: Column { id: r; property bool muda: false; property string icono; property string otro: ""; property bool tachado: false; property string gesto: "late"; onToca: if (otro === "") ri.haz(); property string nombre; property bool on; property color tinte: Tema.azul; signal toca(); width: 82; spacing: 5; property int orden: 0; readonly property real k: rk.val; Resorte { id: rk; meta: c.vivo ? 1 : 0; retraso: 170 + Tema.turno(r.orden); entra: .46; sale: .22 } opacity: k * Math.max(0, 1 - c.tapa * 1.8); transform: Translate { y: -14 * (1 - r.k) }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 62; height: 62; radius: 31; border { width: c.nav >= 0 && c.piezas[c.nav] === r ? 3 : 0; color: Tema.azul } color: r.on ? Tema.claro : Tema.boton; Resorte { id: rp; meta: rm.pressed ? .94 : 1; z: .99; entra: .3; sale: .15 } scale: rp.val; layer { enabled: rp.val !== 1; smooth: true } Luz { id: rl; on: r.on; raton: rm; radio: 31 } Behavior on color { enabled: !rl.visible; ColorAnimation { duration: 260 } }
-            Vivo { id: ri; anchors.centerIn: parent; icono: r.icono; otro: r.otro; tachado: r.tachado; gesto: r.gesto; onTachadoChanged: if (!tachado) haz(); tam: 27; color: r.on || rl.claro ? r.tinte : Tema.texto; Behavior on color { ColorAnimation { duration: 140 } } }
+            Vivo { id: ri; anchors.centerIn: parent; icono: r.icono; muda: r.muda; otro: r.otro; tachado: r.tachado; gesto: r.gesto; onTachadoChanged: if (!tachado) haz(); tam: 27; color: r.on || rl.claro ? r.tinte : Tema.texto; Behavior on color { ColorAnimation { duration: 140 } } }
             MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: r.toca() } }
         Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: r.nombre; color: Tema.tenue; font { family: Tema.letra; pixelSize: 11 } } }
     MouseArea { anchors { fill: col; margins: -14 } }
@@ -66,9 +69,8 @@ Item {
         Item { id: cab; width: parent.width; height: 22; transformOrigin: Item.TopRight; readonly property real k: cc.val; Resorte { id: cc; meta: c.vivo ? 1 : 0; z: 1; entra: .5; sale: .3 } opacity: k; scale: .82 + .18 * k; layer { enabled: cab.k !== 1; smooth: true } transform: Translate { y: -34 * (1 - cab.k) }
             Text { text: Qt.locale("es_CO").toString(reloj.date, "dddd, d 'de' MMMM"); color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }
             Row { anchors.right: parent.right; spacing: 5; visible: UPower.onBattery && UPower.displayDevice.isLaptopBattery   // enchufado no se muestra
-                Simbolo { text: "battery_full"; tam: 18 }
+                Pila { anchors.verticalCenter: parent.verticalCenter; nivel: UPower.displayDevice.percentage } }
                 // el porcentaje es real gracias a bateria-real.service
-                Text { text: "Batería " + Math.round(UPower.displayDevice.percentage * 100) + " %"; color: Tema.texto; font { family: Tema.letra; pixelSize: 14 } } }
             SystemClock { id: reloj; precision: SystemClock.Minutes } }
         Row { spacing: 14
             Ficha { id: f0; orden: 0; mas: true; icono: "wifi"; otro: "wifi_off"; busca: redes.on && !redes.actual && c.activa; on: redes.on; titulo: redes.actual ? redes.actual.name : "Wi-Fi"; sub: redes.actual ? "Conectado" : on ? "Sin conexión" : "Apagado"; onToca: redes.pon(!redes.on); onLargo: c.verRedes = true }
@@ -95,9 +97,9 @@ Item {
             Redondo { orden: 3; icono: "coffee"; gesto: "mece"; nombre: "Sin apagar"; on: c.despierto; tinte: "#f59a00"; onToca: { c.despierto = !c.despierto; c.corre("xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/presentation-mode -n -t bool -s " + c.despierto) } }
             Redondo { id: r5; orden: 3; icono: "settings"; gesto: "gira"; nombre: "Ajustes"; onToca: { const p = r5.mapToItem(c, 41, 31); c.app("hyper-ajustes", p.x, p.y) } }
             Redondo { orden: 3; icono: "content_paste"; gesto: "salta"; nombre: "Portapapeles"; onToca: c.copiado() }
-            Redondo { orden: 4; icono: c.graba ? "stop_circle" : "videocam"; nombre: c.graba ? "Detener" : "Grabar"; on: c.graba; tinte: Tema.rojo; onToca: { c.graba = !c.graba; c.corre("$HOME/.local/bin/hyper-graba", true) } }
+            Redondo { orden: 4; icono: c.graba ? "stop_circle" : "videocam"; muda: true; gesto: ""; nombre: c.graba ? "Detener" : "Grabar"; on: c.graba; tinte: Tema.rojo; onToca: { if (c.luego !== "") return; c.graba = !c.graba; c.trasGesto("$HOME/.local/bin/hyper-graba") } }
             Redondo { orden: 4; icono: "monitoring"; gesto: "sube"; nombre: "Tareas"; onToca: c.corre("xfce4-taskmanager", true) }
-            Redondo { orden: 4; icono: "lock"; nombre: "Bloquear"; onToca: c.corre("xflock4", true) }
+            Redondo { orden: 4; icono: "lock"; gesto: "cierra"; nombre: "Bloquear"; onToca: c.trasGesto("xflock4") }
             Redondo { orden: 4; icono: "power_settings_new"; nombre: "Apagar"; onToca: c.energia() } }
     }
     Redes { id: redes; abierta: c.verRedes; vivo: c.vivo; velo: f0.k; ficha: f0; wifi: c.wifi; x0: col.x; y0: col.y + 36; onVuelve: c.sinRedes(); onAjustes: c.ajustes("wifi") }

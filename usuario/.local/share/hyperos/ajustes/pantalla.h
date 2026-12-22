@@ -16,6 +16,6 @@ public:
 Q_SIGNALS:
     void cambia(); void cuentaCambia();
 private:
-    Pantalla(); void aplicaGamma(); void mandaBrillo(); void pon(const QString &m, double h); void leeModos();
+    Pantalla(); void aplicaGamma(bool suave); void mandaBrillo(); void pon(const QString &m, double h); void leeModos();
     bool hayB = false, lec = false, enCurso = false; double br = .5, cal = .5, hz = 0, hzA = 0, pide = -1; QString sal, modo, modoA; QVariantList mods; int cuenta = 0; QTimer reloj, junta;
 };

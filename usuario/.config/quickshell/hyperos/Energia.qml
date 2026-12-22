@@ -8,7 +8,7 @@ Item {
     function abre() { sel = 0; yendo = -1; k.forceActiveFocus() }
     MouseArea { anchors.fill: parent; onClicked: e.fuera() }
     property int sel: 0; property int yendo: -1
-    readonly property var ops: [["lock", "Bloquear", ["xflock4"], "late"], ["bedtime", "Suspender", ["systemctl", "suspend"], "mece"], ["logout", "Cerrar sesión", ["xfce4-session-logout", "--logout"], "sale"], ["restart_alt", "Reiniciar", ["xfce4-session-logout", "--reboot"], "vuelta"], ["power_settings_new", "Apagar", ["xfce4-session-logout", "--halt"], "late"]]
+    readonly property var ops: [["lock", "Bloquear", ["xflock4"], "cierra"], ["bedtime", "Suspender", ["systemctl", "suspend"], "mece"], ["logout", "Cerrar sesión", ["xfce4-session-logout", "--logout"], "sale"], ["restart_alt", "Reiniciar", ["xfce4-session-logout", "--reboot"], "vuelta"], ["power_settings_new", "Apagar", ["xfce4-session-logout", "--halt"], "late"]]
     // lo elegido se queda solo y su icono lo cuenta; mientras, todo se retira
     function haz(i) { if (yendo >= 0 || !vivo) return; sel = i; yendo = i; iconos.itemAt(i).cuenta(); adios.restart() }
     Timer { id: adios; interval: 200 * Tema.lento; onTriggered: { e.fuera(); Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec " + e.ops[e.yendo][2].join(" ")]) } }

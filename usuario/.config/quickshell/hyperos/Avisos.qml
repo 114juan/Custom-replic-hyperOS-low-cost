@@ -74,8 +74,8 @@ Item {
     component Turno: Item { id: tu; property int fila: 0; readonly property real k: tk.val; Resorte { id: tk; meta: a.vivo ? 1 : 0; retraso: 170 + Tema.turno(tu.fila); entra: .46; sale: .22 } opacity: k; transform: Translate { y: -14 * (1 - tu.k) } }
     Turno { x: a.px; y: 76; width: 614; height: 24
         Text { x: 2; text: Qt.locale("es_CO").toString(reloj.date, "ddd, d 'de' MMM"); color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }
-        Simbolo { anchors.right: parent.right; anchors.rightMargin: 8; text: "notification_settings"; tam: 22; lleno: false; color: mc.containsMouse ? Tema.texto : "#c8c8ca"; Behavior on color { ColorAnimation { duration: 160 } } Hunde { id: hc; zona: mc; a: .86 } scale: hc.val; layer { enabled: hc.val !== 1; smooth: true }
-            MouseArea { id: mc; hoverEnabled: true; anchors { fill: parent; margins: -8 } onClicked: { a.fuera(); a.ajustes() } } } }
+        Vivo { id: aju; anchors.right: parent.right; anchors.rightMargin: 8; icono: "notification_settings"; gesto: "campana"; tam: 22; lleno: false; color: mc.containsMouse ? Tema.texto : "#c8c8ca"; Behavior on color { ColorAnimation { duration: 160 } } Hunde { id: hc; zona: mc; a: .86 } scale: hc.val; layer { enabled: hc.val !== 1; smooth: true }
+            MouseArea { id: mc; hoverEnabled: true; anchors { fill: parent; margins: -8 } onClicked: { aju.haz(); a.fuera(); a.ajustes() } } } }
     Suave { id: vac; meta: a.grupos.length ? 0 : 1; dur: .42; durBaja: .2; vale: a.vivo; onLlego: if (val === 1) camp.haz() }   // al quedarse vacia, la campana se mece una vez
     Turno { fila: 2; visible: vac.val > 0; x: a.px; y: 330 + 10 * (1 - vac.val); width: 614; height: 100
         Item { anchors.fill: parent; opacity: vac.val

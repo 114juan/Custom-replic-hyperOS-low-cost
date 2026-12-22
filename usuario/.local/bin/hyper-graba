@@ -1,4 +1,8 @@
 #!/bin/sh
-# Inicia o detiene la grabacion de pantalla (codificada por la GPU Intel)
-if pkill -INT -x ffmpeg; then notify-send -i camera-video "Grabación guardada" "Está en la carpeta Vídeos"; exit; fi
-sleep 0.4; exec ffmpeg -v error -vaapi_device /dev/dri/renderD128 -f x11grab -framerate 30 -video_size 1366x768 -i "$DISPLAY" -vf 'format=nv12,hwupload' -c:v h264_vaapi -qp 24 "$(xdg-user-dir VIDEOS)/Pantalla $(date '+%Y-%m-%d %H.%M.%S').mp4"
+# Inicia o detiene la grabacion de pantalla (codificada por la GPU Intel). --graba: solo dice si esta grabando
+P="${XDG_RUNTIME_DIR:-/tmp}/hyper-graba.pid"; n=$(cat "$P" 2>/dev/null)
+# solo la grabacion que empezo este guion: un ffmpeg de otra cosa no se toca
+case "$n" in ''|*[!0-9]*) n= ;; *) [ "$(cat /proc/"$n"/comm 2>/dev/null)" = ffmpeg ] || n= ;; esac
+if [ "$1" = --graba ]; then [ -n "$n" ]; exit; fi
+if [ -n "$n" ]; then kill -INT "$n"; notify-send -i camera-video "Grabación guardada" "Está en la carpeta Vídeos"; exit; fi
+sleep 0.4; echo $$ > "$P"; exec ffmpeg -v error -vaapi_device /dev/dri/renderD128 -f x11grab -framerate 30 -video_size 1366x768 -i "$DISPLAY" -vf 'format=nv12,hwupload' -c:v h264_vaapi -qp 24 "$(xdg-user-dir VIDEOS)/Pantalla $(date '+%Y-%m-%d %H.%M.%S').mp4"

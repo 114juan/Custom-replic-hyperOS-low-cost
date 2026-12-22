@@ -4,8 +4,11 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QThreadPool>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <thread>
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrandr.h>
 #undef Bool
@@ -13,7 +16,7 @@
 struct Eqs { Display *d; Eqs() : d(XOpenDisplay(nullptr)) {} ~Eqs() { if (d) XCloseDisplay(d); } operator Display *() const { return d; } };
 Pantalla *Pantalla::uno() { static auto *p = new Pantalla; return p; }
 Pantalla::Pantalla() {
-    reloj.setInterval(1000); connect(&reloj, &QTimer::timeout, this, [this] { if (--cuenta <= 0) revierte(); else Q_EMIT cuentaCambia(); }); junta.setSingleShot(true); junta.setInterval(30); connect(&junta, &QTimer::timeout, this, &Pantalla::aplicaGamma);
+    reloj.setInterval(1000); connect(&reloj, &QTimer::timeout, this, [this] { if (--cuenta <= 0) revierte(); else Q_EMIT cuentaCambia(); }); junta.setSingleShot(true); junta.setInterval(30); connect(&junta, &QTimer::timeout, this, [this] { aplicaGamma(false); });
     cal = Nucleo::uno()->recuerdo("lectura.calidez", .45).toDouble(); relee();
     connect(Nucleo::uno(), &Nucleo::visibleCambia, this, [this] { const bool l = Nucleo::uno()->recuerdo("lectura.activo", false).toBool(); if (l != lec) { lec = l; Q_EMIT cambia(); } }); }   // pudo cambiarlo el centro de control
 // ---- brillo
@@ -25,21 +28,39 @@ void Pantalla::mandaBrillo() { // un solo brightnessctl a la vez; al acabar mand
 // ---- tono calido
 static void rgbDe(double k, double *r, double *g, double *b) { const double t = k / 100; auto c = [](double x) { return qBound(0.0, x / 255, 1.0); }; *r = t <= 66 ? 1 : c(329.698727446 * std::pow(t - 60, -0.1332047592)); *g = t <= 66 ? c(99.4708025861 * std::log(t) - 161.1195681661) : c(288.1221695283 * std::pow(t - 60, -0.0755148492)); *b = t >= 66 ? 1 : t <= 19 ? 0 : c(138.5177312231 * std::log(t - 10) - 305.0447927307); }
 static double kelvin(double calidez) { return 6000 - calidez * 3400; }     // 6000 K casi blanco .. 2600 K vela
-static bool gamma(double r, double g, double b) {
-    Eqs d; if (!d) return false; XRRScreenResources *s = XRRGetScreenResourcesCurrent(d, DefaultRootWindow(d.d)); if (!s) return false; bool hecho = false;
-    for (int i = 0; i < s->ncrtc; i++) { const int n = XRRGetCrtcGammaSize(d, s->crtcs[i]); XRRCrtcInfo *c = XRRGetCrtcInfo(d, s, s->crtcs[i]); const bool usa = c && c->noutput > 0; if (c) XRRFreeCrtcInfo(c); if (n < 2 || !usa) continue;
+static bool pinta(Display *d, XRRScreenResources *s, double r, double g, double b) {
+    bool hecho = false; for (int i = 0; i < s->ncrtc; i++) { const int n = XRRGetCrtcGammaSize(d, s->crtcs[i]); XRRCrtcInfo *c = XRRGetCrtcInfo(d, s, s->crtcs[i]); const bool usa = c && c->noutput > 0; if (c) XRRFreeCrtcInfo(c); if (n < 2 || !usa) continue;
         XRRCrtcGamma *m = XRRAllocGamma(n); for (int j = 0; j < n; j++) { const double x = double(j) / (n - 1) * 65535; m->red[j] = ushort(x * r); m->green[j] = ushort(x * g); m->blue[j] = ushort(x * b); } XRRSetCrtcGamma(d, s->crtcs[i], m); XRRFreeGamma(m); hecho = true; }
-    XRRFreeScreenResources(s); XFlush(d); return hecho;
+    XFlush(d); return hecho;
+}
+static bool tonoActual(Display *d, XRRScreenResources *s, double *v) { // el blanco que sale ahora mismo por la pantalla
+    for (int i = 0; i < s->ncrtc; i++) { XRRCrtcInfo *c = XRRGetCrtcInfo(d, s, s->crtcs[i]); const bool usa = c && c->noutput > 0; if (c) XRRFreeCrtcInfo(c); if (!usa || XRRGetCrtcGammaSize(d, s->crtcs[i]) < 2) continue;
+        if (XRRCrtcGamma *m = XRRGetCrtcGamma(d, s->crtcs[i])) { const int k = m->size - 1; v[0] = m->red[k] / 65535.0; v[1] = m->green[k] / 65535.0; v[2] = m->blue[k] / 65535.0; XRRFreeGamma(m); return true; } }
+    return false;
+}
+// quien cambia el tono coge esta marca; si otro la coge despues, el anterior lo deja donde este y el nuevo sigue desde ahi
+static Window marcaTono(Display *d, Atom a) { const Window w = XCreateSimpleWindow(d, DefaultRootWindow(d), -1, -1, 1, 1, 0, 0, 0); XSetSelectionOwner(d, a, w, CurrentTime); return w; }
+static bool gamma(double r, double g, double b) { // al momento: para arrastrar la calidez
+    Eqs d; if (!d) return false; XRRScreenResources *s = XRRGetScreenResourcesCurrent(d, DefaultRootWindow(d.d)); if (!s) return false;
+    marcaTono(d, XInternAtom(d, "_HYPER_TONO", 0)); const bool hecho = pinta(d, s, r, g, b); XRRFreeScreenResources(s); return hecho;
+}
+static bool funde(double r, double g, double b) { // en medio segundo, como la tablet. Espera a acabar: nunca en el hilo de la ventana
+    Eqs d; if (!d) return false; XRRScreenResources *s = XRRGetScreenResourcesCurrent(d, DefaultRootWindow(d.d)); if (!s) return false; double a[3]; const double z[3] = {r, g, b}; if (!tonoActual(d, s, a)) { XRRFreeScreenResources(s); return false; }
+    const Atom at = XInternAtom(d, "_HYPER_TONO", 0); const Window w = marcaTono(d, at); XSync(d, 0); bool ok = true; double dif = 0; for (int i = 0; i < 3; i++) dif = std::max(dif, std::abs(z[i] - a[i]));
+    const int n = dif < .01 || a[0] < .3 ? 1 : 16; const auto t0 = std::chrono::steady_clock::now();   // (si dice que esta a oscuras no es verdad: se pone sin mas) 30 pasos por segundo: el color no necesita mas y asi no compite con las animaciones
+    for (int i = 1; i <= n && XGetSelectionOwner(d, at) == w; i++) { const double u = double(i) / n, k = u * u * (3 - 2 * u); ok = pinta(d, s, a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, a[2] + (z[2] - a[2]) * k); XSync(d, 0); if (i < n) std::this_thread::sleep_until(t0 + std::chrono::milliseconds(33 * i)); }
+    XRRFreeScreenResources(s); return ok;
 }
 static double azulActual() { // cuanto azul deja pasar ahora la pantalla: 1 = tono normal
     Eqs d; if (!d) return 1; XRRScreenResources *s = XRRGetScreenResourcesCurrent(d, DefaultRootWindow(d.d)); double r = 1; if (!s) return r;
     for (int i = 0; i < s->ncrtc; i++) if (XRRGetCrtcGammaSize(d, s->crtcs[i]) > 1) if (XRRCrtcGamma *m = XRRGetCrtcGamma(d, s->crtcs[i])) { const int k = m->size / 2; if (m->red[k]) { r = double(m->blue[k]) / m->red[k]; XRRFreeGamma(m); break; } XRRFreeGamma(m); }
     XRRFreeScreenResources(s); return r;
 }
-void Pantalla::aplicaGamma() { double r = 1, g = 1, b = 1; if (lec) rgbDe(kelvin(cal), &r, &g, &b); escribe(QString("gamma = %1 / %2 / %3").arg(r, 0, 'f', 2).arg(g, 0, 'f', 2).arg(b, 0, 'f', 2), [&] { if (!gamma(r, g, b)) Nucleo::uno()->avisa("Esta pantalla no permite cambiar el tono", true); }); Nucleo::uno()->recuerda("lectura.activo", lec); Nucleo::uno()->recuerda("lectura.calidez", cal); }
-void Pantalla::ponLectura(bool v) { if (v == lec) return; lec = v; Q_EMIT cambia(); aplicaGamma(); }
+void Pantalla::aplicaGamma(bool suave) { double r = 1, g = 1, b = 1; if (lec) rgbDe(kelvin(cal), &r, &g, &b); escribe(QString("gamma = %1 / %2 / %3").arg(r, 0, 'f', 2).arg(g, 0, 'f', 2).arg(b, 0, 'f', 2), [&] { if (suave) { QThreadPool::globalInstance()->start([=] { if (!funde(r, g, b)) QMetaObject::invokeMethod(Nucleo::uno(), [] { Nucleo::uno()->avisa("Esta pantalla no permite cambiar el tono", true); }); }); return; }
+    if (!gamma(r, g, b)) Nucleo::uno()->avisa("Esta pantalla no permite cambiar el tono", true); }); Nucleo::uno()->recuerda("lectura.activo", lec); Nucleo::uno()->recuerda("lectura.calidez", cal); }
+void Pantalla::ponLectura(bool v) { if (v == lec) return; lec = v; Q_EMIT cambia(); aplicaGamma(true); }
 void Pantalla::ponCalidez(double v) { v = qBound(0.0, v, 1.0); if (qAbs(v - cal) < .003) return; cal = v; Q_EMIT cambia(); if (!junta.isActive()) junta.start(); }
-bool Pantalla::reaplica(bool apaga) { if (!Nucleo::uno()->recuerdo("lectura.activo", false).toBool()) return apaga ? gamma(1, 1, 1) : true; double r, g, b; rgbDe(kelvin(Nucleo::uno()->recuerdo("lectura.calidez", .45).toDouble()), &r, &g, &b); bool ok = true; escribe("gamma guardada", [&] { ok = gamma(r, g, b); }); return ok; }
+bool Pantalla::reaplica(bool apaga) { if (!Nucleo::uno()->recuerdo("lectura.activo", false).toBool()) return apaga ? funde(1, 1, 1) : true; double r, g, b; rgbDe(kelvin(Nucleo::uno()->recuerdo("lectura.calidez", .45).toDouble()), &r, &g, &b); bool ok = true; escribe("gamma guardada", [&] { ok = funde(r, g, b); }); return ok; }
 // ---- resolucion y frecuencia
 void Pantalla::relee() {
     const QString l = luz(); hayB = !l.isEmpty() || simula(); if (!l.isEmpty() && !enCurso && pide < 0 && !(ensayo() && !mods.isEmpty())) { const double m = num(l + "/max_brightness"); if (m > 0) br = num(l + "/brightness") / m; }

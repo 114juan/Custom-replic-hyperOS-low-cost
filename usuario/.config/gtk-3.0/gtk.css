@@ -74,3 +74,5 @@ filechooser treeview.view { -GtkTreeView-vertical-separator: 10; }
 filechooser placessidebar row { border-radius: 10px; margin: 1px 6px; }
 notebook { border-radius: 14px; } notebook > stack { border-radius: 14px; background: none; } notebook > header { border-radius: 14px 14px 0 0; background: none; }
 infobar > revealer > box { border-radius: 12px; margin: 4px; }
+/* Visor de imagenes: la miniatura elegida, en gris con borde azul (de fabrica, azul palido de tema claro) */
+* { -RsttoIconBar-active-item-fill-color: #2b2b2e; -RsttoIconBar-active-item-border-color: #277af7; -RsttoIconBar-active-item-text-color: #f2f2f2; -RsttoIconBar-cursor-item-fill-color: #1f1f21; -RsttoIconBar-cursor-item-border-color: #3a3a3d; -RsttoIconBar-cursor-item-text-color: #f2f2f2; }

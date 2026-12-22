@@ -10,8 +10,8 @@ PanelWindow {
     // auriculares: los oye el ayudante; Wi-Fi: los arcos se llenan al entrar en una red y la raya se traza al perderla
     function cascos(si) { que = "otro"; disp = null; on = si; dibujo.tachado = false; dibujo.otro = ""; dibujo.icono = si ? "headphones" : "volume_up"; dibujo.gesto = si ? "mece" : "late"; texto = si ? "Auriculares conectados" : "Sonido por los altavoces"; tarda.restart(); sal(2200) }
     // aparato Bluetooth: su dibujo, su nombre y, si la dice, su bateria (llega un poco despues de conectar: la pildora se ensancha sola)
-    property var disp: null; readonly property string cola: que === "otro" && disp && on ? disp.batteryAvailable ? "  •  " + Math.round(disp.battery * 100) + " %" : "" : ""
-    function azul(si, d) { const n = String(d.name || d.deviceName || "Bluetooth"), c = String(d.icon); que = "otro"; on = si; disp = d; dibujo.tachado = false; dibujo.otro = ""
+    property var aparatos: []; property var disp: null; readonly property var ahora: disp ? aparatos.find(x => x.r === disp.r) || null : null; readonly property string cola: que === "otro" && on && ahora && ahora.b >= 0 ? "  •  " + ahora.b + " %" : ""
+    function azul(si, d) { const n = d.n || "Bluetooth", c = d.i || ""; que = "otro"; on = si; disp = d; dibujo.tachado = false; dibujo.otro = ""
         dibujo.icono = /^audio|headset|headphone/.test(c) ? "headphones" : /mouse/.test(c) ? "mouse" : /keyboard/.test(c) ? "keyboard" : /gaming/.test(c) ? "stadia_controller" : /^phone/.test(c) ? "smartphone" : si ? "bluetooth_connected" : "bluetooth"
         dibujo.gesto = si ? "mece" : "late"; texto = (n.length > 26 ? n.slice(0, 25).trim() + "…" : n) + (si ? "" : "  •  desconectado"); tarda.restart(); sal(si ? 2800 : 2000) }
     function wifi(nombre) { que = "otro"; disp = null; on = nombre !== ""; dibujo.tachado = false; dibujo.otro = "wifi_off"; dibujo.icono = "wifi"; dibujo.gesto = ""; texto = nombre || "Sin conexión Wi‑Fi"; if (nombre) dibujo.busca = true; tarda.restart(); sal(2400) }

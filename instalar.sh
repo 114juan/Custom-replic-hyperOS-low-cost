@@ -39,6 +39,7 @@ if [ "$modo" = ver ] || [ "$modo" = --usuario ]; then
     gcc -O2 -o "$b/hyper-ventanas" "$h/hyper-ventanas.c" -lX11 -lXext -lXcomposite -lXi -lXfixes -lXdamage -lm && echo "  hyper-ventanas"
     # shellcheck disable=SC2046
     gcc -O2 -o "$b/hyper-mostrar" "$h/hyper-mostrar.c" $(pkg-config --cflags --libs gio-2.0) && echo "  hyper-mostrar"
+    gcc -O2 -o "$b/hyper-azul" "$h/hyper-azul.c" $(pkg-config --cflags --libs libsystemd) && echo "  hyper-azul"
     gcc -O2 -shared -fPIC "$h/franjas.c" -o "$h/franjas.so" -lm && echo "  franjas.so (iconos)"
     # shellcheck disable=SC2046
     gcc -O2 -o "$h/hyper-reloj" "$h/hyper-reloj.c" $(pkg-config --cflags --libs cairo-xlib x11) -lm && echo "  hyper-reloj (cópialo a /usr/lib/xfce4-screensaver/)"

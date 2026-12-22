@@ -43,6 +43,7 @@
 ~/.local/share/hyperos/emojis.json -> usuario/.local/share/hyperos/emojis.json
 ~/.local/share/hyperos/hyper-iconos-cache -> usuario/.local/share/hyperos/hyper-iconos-cache
 ~/.local/share/hyperos/hyper-precarga -> usuario/.local/share/hyperos/hyper-precarga
+~/.local/share/hyperos/hyper-azul.c -> usuario/.local/share/hyperos/hyper-azul.c
 ~/.local/share/hyperos/hyper-mostrar.c -> usuario/.local/share/hyperos/hyper-mostrar.c
 ~/.local/share/hyperos/hyper-reloj.c -> usuario/.local/share/hyperos/hyper-reloj.c
 ~/.local/share/hyperos/hyper-ventanas.c -> usuario/.local/share/hyperos/hyper-ventanas.c

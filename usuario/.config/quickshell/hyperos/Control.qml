@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import QtQuick
@@ -23,8 +22,8 @@ Item {
     signal ponVol(real x); signal ponBri(real x)
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi)
     readonly property var red: wifi ? wifi.networks.values.find(x => x.connected) : null
-    readonly property var bt: Bluetooth.defaultAdapter
-    readonly property var btCon: bt ? Bluetooth.devices.values.find(x => x.connected) : null
+    property var bt: null   // Azul
+    readonly property var btCon: bt ? bt.con : null
     readonly property var media: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     function corre(a, cierra) { if (cierra) c.fuera(); Quickshell.execDetached(["sh", "-c", (cierra ? "sleep 0.5; " : "") + a]) }
     // bloquear y grabar cierran el panel: antes se deja ver el gesto del icono (el total es el mismo que cerrando al momento)
@@ -74,8 +73,10 @@ Item {
             SystemClock { id: reloj; precision: SystemClock.Minutes } }
         Row { spacing: 14
             Ficha { id: f0; orden: 0; mas: true; icono: "wifi"; otro: "wifi_off"; busca: redes.on && !redes.actual && c.activa; on: redes.on; titulo: redes.actual ? redes.actual.name : "Wi-Fi"; sub: redes.actual ? "Conectado" : on ? "Sin conexión" : "Apagado"; onToca: redes.pon(!redes.on); onLargo: c.verRedes = true }
-            Ficha { id: f1; orden: 0; icono: "bluetooth"; gesto: "late"; on: !!c.bt && c.bt.enabled; titulo: c.btCon ? c.btCon.name : "Bluetooth"; sub: c.btCon ? "Conectado" + (c.btCon.batteryAvailable ? " · " + Math.round(c.btCon.battery * 100) + " %" : "") : on ? "Encendido" : "Apagado"
-                onToca: { if (c.bt) c.bt.enabled = !c.bt.enabled; else if (!redes.ensayo) c.corre("systemctl start bluetooth", true) } onLargo: c.ajustes("bluetooth") } }
+            Ficha { id: f1; orden: 0; icono: "bluetooth"; gesto: "late"; on: !!c.bt && c.bt.on; titulo: c.btCon ? c.btCon.n : "Bluetooth"
+                sub: c.btCon ? "Conectado" + (c.btCon.b >= 0 ? " · " + c.btCon.b + " %" : "") : on ? "Encendido" : c.bt && c.bt.espera ? "Encendiendo…" : "Apagado"
+                // con el servicio parado, el sistema puede pedir la contrasena: el panel se aparta para que se vea
+                onToca: { const h = c.bt.hay; c.bt.pon(!c.bt.on); if (!h) c.fuera() } onLargo: c.ajustes("bluetooth") } }
         Row { spacing: 14
             Cae { orden: 1; width: 172; height: 160
               Rectangle { anchors.fill: parent; radius: 24; color: Tema.boton

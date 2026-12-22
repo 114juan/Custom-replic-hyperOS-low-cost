@@ -2,7 +2,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
@@ -39,7 +38,7 @@ Item {
     property bool baja: false; property bool sube: false; property real rx: -1; property real tx: -1
     FileView { id: trafico; path: "/proc/net/dev"; printErrors: false; onLoaded: { let r = 0, t = 0; for (const l of text().split("\n")) { const m = /^\s*(wl\S+|en\S+|eth\S+):\s*(\d+)(?:\s+\d+){7}\s+(\d+)/.exec(l); if (m) { r += +m[2]; t += +m[3] } } if (e.rx >= 0) { e.baja = r - e.rx > 6000; e.sube = t - e.tx > 6000 } e.rx = r; e.tx = t } }
     Timer { running: e.red !== null && !e.llena; interval: 2000; repeat: true; triggeredOnStart: true; onTriggered: trafico.reload() }
-    readonly property var bt: Bluetooth.defaultAdapter; readonly property bool azul: !!bt && bt.enabled; readonly property bool azulCon: azul && Bluetooth.devices.values.some(x => x.connected)
+    property var bt: null; readonly property bool azul: !!bt && bt.on; readonly property bool azulCon: azul && bt.con !== null
     property bool callado: false; FileView { path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/xfce4/xfconf/xfce-perchannel-xml/xfce4-notifyd.xml"; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: e.callado = /name="do-not-disturb"[^>]*value="true"/.test(text()) }
     // ---- bateria
     readonly property var pila: UPower.displayDevice; readonly property bool conPila: finge > 0 || UPower.onBattery && !!pila && pila.isLaptopBattery;   // solo cuando se esta gastando: enchufado no se muestra (lo pidio la persona)

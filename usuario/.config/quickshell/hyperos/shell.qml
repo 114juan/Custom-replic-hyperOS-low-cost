@@ -3,7 +3,6 @@
 //@ pragma IconTheme HyperOS
 //@ pragma Env QSG_RENDER_LOOP=threaded
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -173,7 +172,7 @@ ShellRoot {
         onLista: { if (raiz.pedido) { console.info("LATENCIA " + modo + " " + (Date.now() - raiz.pedido) + " ms"); raiz.pedido = 0 } if (modo === "abre" && raiz.porLanzar) { const p = raiz.porLanzar; raiz.porLanzar = null; lan.va(p.a.icon, p.x, p.y, rec.ventanas.length ? rec.ventanas[0].id : ""); if (p.w) lan.trae(p.w); else p.a.execute() } else if (modo === "captura") { if (!raiz.recortada) raiz.guarda(Qt.rect(0, 0, esc.ancho, esc.alto)); raiz.recortada = false } else if (modo === "mitad") mit.abre(raiz.mitad[0], rec.ventanas.filter(w => w.id !== raiz.mitad[1])); else if (modo === "recorte") rcr.abre(); else if (modo === "copias") cop.abre(); else if (modo === "menu") men.abre(); else if (modo === "emojis") emo.abre(); else if (modo === "cajon") caj.abre(); else if (modo === "control") con.abre(); else if (modo === "energia") ene.abre(); else if (modo === "avisos") avi.abre(); else if (modo === "recientes") rec.empieza() }
         onRetirada: { quieto = false; rec.suelta(); lan.para() }
         Recientes { id: rec; linea: esc.linea; sinLinea: raiz.plena; dockFijo: dock.fuera; globos: avi.sinLeer; apps: raiz.dockApps; abiertas: raiz.dockAbiertas; onLanza: a => { const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === a.id }); if (w) alt.write("activa " + w.id + "\n"); else { alt.write("cancela\n"); a.execute() } } dir: esc.dir; foto: esc.foto; activa: esc.modo === "recientes"; dentro: esc.vivo && activa; onPide: o => alt.write(o + "\n"); onTermina: ms => esc.cierra(ms); onAcabo: esc.ya() }
-        Control { id: con; activa: esc.modo === "control" || esc.antes === "control"; vivo: esc.vivo && esc.modo === "control"; onFuera: raiz.abierto = ""
+        Control { id: con; bt: azul; activa: esc.modo === "control" || esc.antes === "control"; vivo: esc.vivo && esc.modo === "control"; onFuera: raiz.abierto = ""
             vol: raiz.audio ? raiz.audio.volume : 0; mudo: raiz.audio ? raiz.audio.muted : false; bri: raiz.bri; onPonVol: x => raiz.vol(x); onPonBri: x => raiz.brillo(x); onEnergia: raiz.abierto = "energia"; onRecorta: { alt.write("sitios\n"); raiz.abierto = "recorte" } onCopiado: raiz.abierto = "copias"; onAjustes: s => raiz.ajustes(s)
             onApp: (i, x, y) => { const a = DesktopEntries.byId(i); if (!a) return; const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === i }); if (w) { if (raiz.traeDesde(a.icon, w, x, y)) return; raiz.abierto = ""; irA.id_ = w.id; irA.interval = 90; irA.restart(); return } lan.va(a.icon, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = ""; a.execute() } }
         Avisos { id: avi; tinta: est.tinta; actual: esc.fuera ? raiz.dockActual : ""; activa: esc.modo === "avisos" || esc.antes === "avisos"; vivo: esc.vivo && esc.modo === "avisos"; paso: esc.vivo && esc.modo !== "avisos"; viene: esc.antes !== "" && esc.antes !== "avisos"; onFuera: raiz.abierto = ""; onControl: raiz.abierto = "control"; onAjustes: raiz.ajustes("notificaciones")
@@ -203,16 +202,16 @@ ShellRoot {
     // ---- barra de estado
     function ventanaDe(k, n) { const b = [k.toLowerCase(), n.toLowerCase()]; return rec.ventanas.find(x => { const c = x.clase.toLowerCase(), i = x.inst.toLowerCase(); return c && b.some(s => s === c || s === i || s.replace(/ /g, "-") === c || s.split(".").pop() === c) }) }
     readonly property var alFrente: { const w = rec.ventanas[0]; return w && w.act === 1 && !w.min ? w : null }
-    EstadoBarra { id: est; llena: raiz.plena; hayVentana: raiz.alFrente !== null; sinLeer: avi.sinLeer }
+    EstadoBarra { id: est; bt: azul; llena: raiz.plena; hayVentana: raiz.alFrente !== null; sinLeer: avi.sinLeer }
     Franja { id: franja; e: est; onToca: q => { if (q === "media" || q === "puntos") gota.abre(q); else { gota.cierra(); raiz.orden(q === "estado" ? "control" : "avisos") } } }
     Gota { id: gota; e: est; vista: franja.vista; entera: { const w = raiz.alFrente; return !!w && w.gw >= esc.ancho - 2 && w.gh >= esc.alto - Tema.barra - 4 } onRecogida: o => alt.write(o); onVigila: si => alt.write("vigila " + (si ? 1 : 0) + "\n"); onAjustes: s => raiz.ajustes(s)
         onSuya: m => { const w = raiz.ventanaDe(m.desktopEntry || m.identity, m.identity); if (w) alt.write("activa " + w.id + "\n") }
         onVentana: q => { const w = raiz.alFrente; if (!w) return; alt.write((q === "cierra" ? "cierra " + w.id : q === "entera" ? (entera ? "abajo" : "arriba") : "lado " + w.id + (q === "derecha" ? " 1" : " 0")) + "\n") } }
-    Isla { id: isla }
+    Isla { id: isla; aparatos: azul.lista }
     // el primer valor de UPower al arrancar no es un cambio
     property bool enchufable: false; Timer { interval: 8000; running: true; onTriggered: raiz.enchufable = true }
     // un aparato Bluetooth se conecta o se va (con el centro de control abierto ya se ve alli)
-    Instantiator { model: Bluetooth.devices; delegate: Connections { required property var modelData; target: modelData; function onConnectedChanged() { if (raiz.enchufable && raiz.abierto !== "control") isla.azul(modelData.connected, modelData) } } }
+    Azul { id: azul; onCambia: (si, d) => { if (raiz.enchufable && raiz.abierto !== "control") isla.azul(si, d) } }
     Connections { target: UPower; function onOnBatteryChanged() { if (raiz.enchufable && UPower.displayDevice.isLaptopBattery) isla.carga(!UPower.onBattery, UPower.displayDevice.percentage) } }
     // un corte de menos de 3 s no se cuenta; con el centro de control abierto ya lo dice su ficha
     readonly property string redDe: con.red && con.red.name ? con.red.name : ""; property string redVista: ""; onRedDeChanged: calmaRed.restart()

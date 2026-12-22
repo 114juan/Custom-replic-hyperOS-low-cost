@@ -18,6 +18,10 @@ PanelWindow {
         RectangularShadow { anchors.fill: parent; radius: 16; blur: 26; color: "#000000"; opacity: .5 }
         Rectangle { anchors.fill: parent; radius: 16; color: "#ffffff" }
         Foto { x: 2; y: 2; width: parent.width - 4; height: parent.height - 4; src: im; uv: m.uv; radio: 14 }
+        // arrastrar a la derecha la aparta (basta un tiron corto); hacia la izquierda cede un poco y vuelve
+        DragHandler { id: dr; target: null; yAxis.enabled: false; dragThreshold: 8; grabPermissions: PointerHandler.CanTakeOverFromAnything; readonly property real largo: m.mw + 30
+            onActiveTranslationChanged: if (active) { const x = activeTranslation.x; sal.salta((x > 0 ? x : x / (1 - x / 60)) / largo); sal.vel = centroid.velocity.x / largo }
+            onActiveChanged: { if (active) { fin.stop(); return } const v = sal.vel, x = sal.val; if ((x + v * .16) * largo > 70) m.activa = false; else { sal.vel = v * .4; fin.restart() } sal.arranca() } }
         MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: { m.activa = false; Quickshell.execDetached(["xdg-open", m.archivo]) } }
         Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: 10 } width: 34; height: 34; radius: 17; color: tira.containsMouse ? Tema.rojo : "#d01c1c1e"; opacity: zona.containsMouse || tira.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 160 } }
             Hunde { id: ht; zona: tira; a: .86 } scale: ht.val; layer { enabled: ht.val !== 1; smooth: true }

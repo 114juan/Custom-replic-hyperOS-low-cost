@@ -35,7 +35,12 @@ if [ "$modo" = ver ] || [ "$modo" = --usuario ]; then
     gcc -O2 -o "$b/hyper-ventanas" "$h/hyper-ventanas.c" -lX11 -lXext -lXcomposite -lXi -lXfixes -lXdamage -lm && echo "  hyper-ventanas"
     # shellcheck disable=SC2046
     gcc -O2 -o "$b/hyper-mostrar" "$h/hyper-mostrar.c" $(pkg-config --cflags --libs gio-2.0) && echo "  hyper-mostrar"
-    echo "Quedan a mano (tardan varios minutos): $h/ajustes/compilar.sh y $h/archivos/compilar.sh"
+    gcc -O2 -shared -fPIC "$h/franjas.c" -o "$h/franjas.so" -lm && echo "  franjas.so (iconos)"
+    # shellcheck disable=SC2046
+    gcc -O2 -o "$h/hyper-reloj" "$h/hyper-reloj.c" $(pkg-config --cflags --libs cairo-xlib x11) -lm && echo "  hyper-reloj (cópialo a /usr/lib/xfce4-screensaver/)"
+    echo "Quedan a mano (tardan varios minutos): $h/ajustes/compilar.sh, $h/archivos/compilar.sh y $h/entrada/compilar.sh"
+    echo "Inicio de sesión: después de compilarlo, sudo bash $h/entrada/instala.sh $h/entrada/hecho/hyper-entrada (con --quita vuelve al de fábrica)"
+    echo "Compositor con parche (opcional): $h/picom/LEEME. Sin él se usa el del sistema."
     echo "Los ajustes de XFCE están en xfce/: cópialos con la sesión cerrada (lee el README)."
     [ -d "$guarda" ] && echo "Lo que había antes: $guarda"
   fi

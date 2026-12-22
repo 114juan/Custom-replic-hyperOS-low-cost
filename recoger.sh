@@ -9,7 +9,7 @@ while IFS= read -r l; do
   [ -e "$o" ] || { echo "falta: $o"; faltan=1; continue; }
   mkdir -p "$(dirname "$d")"; cp -RL --preserve=mode "$o" "$d"
 done < lista.txt
-find usuario sistema \( -name '*.n' -o -name '*.nuevo' -o -name '*~' -o -name '__pycache__' -o -name 'prueba-20*.csv' \) -exec rm -rf {} + 2>/dev/null
+find usuario sistema \( -name '*.n' -o -name '*.nuevo' -o -name '*~' -o -name '__pycache__' -o -name 'hecho' -o -name 'prueba-20*.csv' \) -exec rm -rf {} + 2>/dev/null
 # las redes wifi y otros elementos que recuerda la bandeja del sistema no se guardan
 python3 -I - xfce/xfce4-panel.xml <<'P'
 import re,sys

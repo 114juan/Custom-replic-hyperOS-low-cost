@@ -61,7 +61,7 @@ Item {
             width: 358; height: ah.val; opacity: caja.dentro; visible: opacity > 0
             Text { x: 56; y: 36 - height / 2; text: "Wi-Fi"; color: Tema.texto; font { family: Tema.letra; pixelSize: 17; weight: Font.Medium } }
             Rectangle { x: 358 - 66; y: 23; width: 48; height: 27; radius: 13.5; color: r.on ? Tema.azul : "#3a3a3d"; Behavior on color { ColorAnimation { duration: 200 } }
-                Rectangle { y: 3.5; x: 3.5 + 21 * bola.val; width: 20; height: 20; radius: 10; color: "#ffffff"; Suave { id: bola; meta: r.on ? 1 : 0; dur: .26 } }
+                Rectangle { y: 3.5; readonly property real mas: 7 * Math.sin(Math.PI * Math.max(0, Math.min(1, bola.val))); x: 3.5 + 21 * bola.val - mas * bola.val; width: 20 + mas; height: 20; radius: 10; color: "#ffffff"; Suave { id: bola; meta: r.on ? 1 : 0; dur: .26 } }
                 MouseArea { anchors { fill: parent; margins: -10 } onClicked: { r.pide = ""; r.pon(!r.on) } } }
             Text { visible: !r.on || !r.lista.length; anchors.horizontalCenter: parent.horizontalCenter; y: 112; text: r.on ? "Buscando redes…" : "El Wi-Fi está apagado"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 14 } }
             ListView {
@@ -80,15 +80,16 @@ Item {
                     Rectangle { anchors { fill: parent; topMargin: 2; bottomMargin: 2 } radius: 16; clip: cl.running; color: f.suya ? Tema.azul : f.clave ? "#1f1f21" : r.sel === f.index || fm.containsMouse ? "#232325" : "transparent"; Behavior on color { ColorAnimation { duration: 180 } }
                         Hunde { id: fh; zona: fm; a: .98 } scale: fh.val; layer { enabled: fh.val !== 1; smooth: true }
                         MouseArea { id: fm; width: parent.width; height: 52; hoverEnabled: true; onClicked: r.toca(f.modelData, f.index) }
+                        Simbolo { x: 12; y: 26 - height / 2; tam: 23; text: "wifi"; opacity: .26; visible: !!f.red && r.barras(f.red) < 3 }   // la señal que falta, en tenue
                         Simbolo { x: 12; y: 26 - height / 2; tam: 23; text: !f.red ? "" : ["wifi_1_bar", "wifi_2_bar", "wifi"][r.barras(f.red) - 1]; color: Tema.texto }
                         Column { x: 48; y: 26 - height / 2; width: 238
                             Text { width: parent.width; elide: Text.ElideRight; text: f.modelData.id; textFormat: Text.PlainText; color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }
                             Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; color: f.suya ? "#d6e6ff" : r.fallo === f.modelData.id ? "#ff8a80" : Tema.tenue; font { family: Tema.letra; pixelSize: 12 }
                                 text: f.suya ? "Conectado" : f.conecta ? "Conectando…" : r.fallo === f.modelData.id ? (f.clave ? "La contraseña no es correcta" : "No se pudo conectar") : f.red && f.red.known ? "Guardada" : "" } }
                         Simbolo { x: 302; y: 26 - height / 2; tam: 18; text: f.conecta ? "progress_activity" : f.suya ? "check" : f.red && r.abiertaSinClave(f.red) ? "" : "lock"; color: f.suya || f.conecta ? Tema.texto : "#7c7c80"
-                            id: gira; property real giro: 0; rotation: f.conecta ? giro : 0; NumberAnimation on giro { running: f.conecta && r.abierta; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+                            id: gira; property real giro: 0; rotation: f.conecta ? giro : 0; NumberAnimation on giro { running: f.conecta && r.abierta; from: 0; to: 360; duration: 900; loops: Animation.Infinite } layer { enabled: f.conecta; smooth: true } }
                         Rectangle { x: 10; y: 54; width: 318; height: 42; radius: 13; color: "#0b0b0c"; border { width: campo.activeFocus ? 1.5 : 0; color: Tema.azul } opacity: Math.max(0, f.q * 2 - 1); visible: opacity > 0
-                            TextInput { id: campo; anchors { fill: parent; leftMargin: 14; rightMargin: 84 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; clip: true; font { family: Tema.letra; pixelSize: 15 } echoMode: TextInput.Password; passwordCharacter: "•"
+                            TextInput { id: campo; anchors { fill: parent; leftMargin: 14; rightMargin: 84 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; cursorDelegate: Cursor {} clip: true; font { family: Tema.letra; pixelSize: 15 } echoMode: TextInput.Password; passwordCharacter: "•"
                                 Text { visible: !campo.text; anchors.verticalCenter: parent.verticalCenter; text: "Contraseña"; color: Tema.tenue; font: campo.font }
                                 onTextEdited: r.fallo = ""
                                 function manda() { if (text.length < 8) { r.fallo = ""; return } const p = text; text = ""; r.pide = ""; teclas.forceActiveFocus(); f.red.connectWithPsk(p) }

@@ -70,7 +70,7 @@ void Motor::lanza(const QString &titulo, std::function<void(Trabajo &)> f, std::
         while (!espera.tryAcquire(1, 200)) if (t->cancelar) { hayPregunta = false; QMetaObject::invokeMethod(this, [this] { Q_EMIT sinConflicto(); }, Qt::QueuedConnection); return Cancelar; }
         hayPregunta = false; *todos = respTodos; return resp; };
     QThread *h = QThread::create([f, t] { f(*t); }); h->setParent(this);
-    connect(h, &QThread::finished, this, [this, q, t, fin, h] { h->deleteLater(); ts.removeOne(q); q->deleteLater(); t->avance = nullptr; t->pregunta = nullptr; Q_EMIT cambiaTareas(); if (fin) fin(*t); { QMutexLocker l(&mi); cuandoInd = 0; } Q_EMIT archivosCambiados(); quizaSal(); });
+    connect(h, &QThread::finished, this, [this, q, t, fin, h] { h->deleteLater(); ts.removeOne(q); q->estado = t->cancelar || !t->errores.isEmpty() ? 2 : 1; Q_EMIT q->cambia(); QTimer::singleShot(4000, q, &QObject::deleteLater); /* la tarjeta aun se despide */ t->avance = nullptr; t->pregunta = nullptr; Q_EMIT cambiaTareas(); if (fin) fin(*t); { QMutexLocker l(&mi); cuandoInd = 0; } Q_EMIT archivosCambiados(); quizaSal(); });
     h->start(QThread::LowPriority);
 }
 void Motor::responde(int r, bool todos) { if (!hayPregunta) return; resp = Resp(r); respTodos = todos; espera.release(); Q_EMIT sinConflicto(); }

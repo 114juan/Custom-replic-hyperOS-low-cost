@@ -8,6 +8,8 @@ ShaderEffect {
     property real toque: 0
     Connections { target: l.raton; function onPressed(e) { l.toque = Date.now(); l.punto = Qt.vector2d(e.x + 1, e.y + 1) } }
     readonly property bool claro: visible && p < .42 ? !on : on   // de que color es ya el fondo bajo el contenido
+    // lo mismo para un punto concreto: cambia justo cuando el borde de la luz pasa por encima (las cuentas son las de luz.frag)
+    function claroEn(x, y) { if (!visible) return on; const a = Math.max(punto.x, tam.x - punto.x), b = Math.max(punto.y, tam.y - punto.y); return p * (Math.sqrt(a * a + b * b) + 26) - 13 < Math.hypot(x + 1 - punto.x, y + 1 - punto.y) - 4 ? !on : on }
     // solo si acaba de tocarlo la persona; si cambia por su cuenta (al leer el estado) basta el fundido normal
     onOnChanged: if (Date.now() - toque < 2500) { vieja = on ? Tema.boton : Tema.claro; av.va(0, 1); toque = 0 }
     Resorte { id: av; val: 1; meta: 1; z: 1; entra: .5; fin: .004 }

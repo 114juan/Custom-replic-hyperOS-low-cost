@@ -20,3 +20,5 @@
 @define-color thumbnail_bg_color #242424;
 /* Casillas circulares, como en la tablet */
 check { border-radius: 99px; }
+/* Cursor de escritura azul, como en el panel */
+entry, text, textview { caret-color: #5b9bff; }

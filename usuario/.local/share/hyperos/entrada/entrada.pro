@@ -1,0 +1,10 @@
+QT = core gui qml quick
+CONFIG += c++20 release link_pkgconfig no_keywords qtquickcompiler
+CONFIG -= debug
+PKGCONFIG += liblightdm-gobject-1 gobject-2.0 glib-2.0 x11
+TARGET = hyper-entrada
+QMAKE_CXXFLAGS_RELEASE = -O2 -Wno-deprecated-declarations
+QMAKE_LFLAGS += -Wl,-O1,--as-needed
+HEADERS = entrada.h
+SOURCES = main.cpp entrada.cpp
+RESOURCES = recursos.qrc

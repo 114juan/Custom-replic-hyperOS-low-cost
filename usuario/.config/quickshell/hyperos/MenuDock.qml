@@ -27,7 +27,7 @@ Item {
         id: caja; readonly property int raya: v.filas.some(f => f.raya) ? 9 : 0
         width: 272; height: v.filas.length * v.fh + 16 + raya; radius: 22; color: Tema.tarjeta; border.color: Tema.borde
         x: Math.round(Math.max(10, Math.min(v.width - width - 10, v.px - width / 2))); y: Math.round(v.py - 37 - height)
-        opacity: Math.min(1, v.k * 1.6); transform: Scale { origin.x: v.px - caja.x; origin.y: caja.height + 12; xScale: .86 + .14 * v.k; yScale: xScale }
+        opacity: Math.min(1, v.k * 1.6); layer { enabled: v.k !== 1; smooth: true } transform: Scale { origin.x: v.px - caja.x; origin.y: caja.height + 12; xScale: .86 + .14 * v.k; yScale: xScale }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
         Column { x: 8; y: 8; width: parent.width - 16
             Repeater { model: v.filas

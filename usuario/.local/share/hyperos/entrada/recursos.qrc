@@ -1,0 +1,1 @@
+<RCC><qresource prefix="/"><file>qml/Entrada.qml</file><file>qml/Suave.qml</file><file>qml/Curva.qml</file><file>qml/Simbolo.qml</file><file>qml/Tema.qml</file><file>qml/Cara.qml</file><file>qml/Bateria.qml</file><file>qml/qmldir</file><file>qml/cara.frag.qsb</file></qresource></RCC>

@@ -21,13 +21,17 @@
 #include <math.h>
 #include <time.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <sys/ioctl.h>
+#include <sound/asound.h>
 #define MAX 64
 #define AN 512   /* ancho util de miniatura: 1,5x la tarjeta, para que el zoom no se vea borroso */
 #define PROP (340.0/191.0)
 static Display *d; static Window root; static int xi;
 static Atom A_lista,A_activa,A_nombre,A_utf8,A_estado,A_salta,A_oculta,A_plena,A_tipo,A_dock,A_escr,A_cerrar,A_csd;
 /* da/df: vigilancia de cambios sobre su marco; sm y sh: la miniatura o la captura grande se han quedado viejas; hw,hh,th: medida y hora de la grande */
-typedef struct { Window id; int ver; int viva; int hd; int x,y,w,h; double u0,v0,u1,v1; Damage da; Window df; int sm,sh,hw,hh; long long th; int ml; } V;   /* ml: media pantalla en que estaba (1 izq, 2 der, 0 ninguna, -1 sin mirar) */
+typedef struct { Window id; int ver; int viva; int hd; int x,y,w,h; double u0,v0,u1,v1; Damage da; Window df; int sm,sh,hw,hh; long long th; int ml; int op; } V;   /* ml: media pantalla en que estaba (1 izq, 2 der, 0 ninguna, -1 sin mirar) */
 static V mru[MAX]; static int n; static int abierto,fijo,sel; static long long tmini,tlista,tsel,thd; static int imini; static Window tnueva; static long long ttapa=1; static int tapa=-1; static char dir[256];
 static KeyCode kTab,kAltL,kAltR,kSupL,kSupR,kEsc,kRet,kIzq,kDer,kArr,kAba,kSup,kQ,kA,kCtl,kCtr; static Time hora; static long long tcap;
 static int mudo(Display*x,XErrorEvent*e){(void)x;(void)e;return 0;}
@@ -75,8 +79,12 @@ static void sitios(void){Window r,pa,*ch=NULL;unsigned nc=0;Window m[64];int k=0
 static void vigila(V*v,Window f){if(v->df==f&&v->da)return;if(v->da)XDamageDestroy(d,v->da);v->da=XDamageCreate(d,f,XDamageReportNonEmpty);v->df=f;v->sm=v->sh=1;}
 /* hd: 1 = a tamano real; 3 = lo mismo sin prisa; 2 = miniatura sin prisa */
 static int mitadde(V*v);
+/* con la foto recien hecha en im: si la ventana lleva canal alfa pero esta pintada entera, se marca (_HYPER_OPACA) y el compositor
+   deja de dibujar lo que tapa. Solo se escribe cuando cambia. Las esquinas no cuentan */
+static void opaca(V*v,int prof,int w,int h){int op=1;if(prof==32)for(int y=3;y<h&&op;y+=9){unsigned char*q=(unsigned char*)im->data+(size_t)y*im->bytes_per_line;int m=y<20||y>h-20?20:2;for(int x=m;x<w-m;x+=11)if(q[x*4+3]<253){op=0;break;}}
+  if(op+1==v->op)return;v->op=op+1;Atom a=XInternAtom(d,"_HYPER_OPACA",False);if(op){long s=1;XChangeProperty(d,v->id,a,XA_CARDINAL,32,PropModeReplace,(unsigned char*)&s,1);}else XDeleteProperty(d,v->id,a);XFlush(d);}
 static int captura(int i,int hd){V*v=&mru[i];if(v->ml<0)v->ml=mitadde(v)+1;int px,py;Window f=mide(v,&px,&py);if(!f)return 0;XWindowAttributes fa;XGetWindowAttributes(d,f,&fa);
-  int w=v->w,h=v->h;if(w>SW+64)w=SW+64;if(h>SH+64)h=SH+64;Pixmap p=XCompositeNameWindowPixmap(d,f);if(!p)return 0;vigila(v,f);XDamageSubtract(d,v->da,None,None);int ok=hd?tomalenta(p,fa.depth,px,py,w,h,hd>1):toma(p,fa.depth,px,py,w,h);XFreePixmap(d,p);if(ok<1){v->sm=v->sh=1;return ok;}if(hd==2)hd=0;
+  int w=v->w,h=v->h;if(w>SW+64)w=SW+64;if(h>SH+64)h=SH+64;Pixmap p=XCompositeNameWindowPixmap(d,f);if(!p)return 0;vigila(v,f);XDamageSubtract(d,v->da,None,None);int ok=hd?tomalenta(p,fa.depth,px,py,w,h,hd>1):toma(p,fa.depth,px,py,w,h);XFreePixmap(d,p);if(ok<1){v->sm=v->sh=1;return ok;}opaca(v,fa.depth,w,h);if(hd==2)hd=0;
   char fn[320];if(hd){reduce(w,h,w,h,tmp);if(v->hd){snprintf(fn,320,"%s/%lx-hd%d.ppm",dir,v->id,v->hd);unlink(fn);}v->hd++;snprintf(fn,320,"%s/%lx-hd%d.ppm",dir,v->id,v->hd);guarda(fn,tmp,w,h);v->sh=0;v->hw=w;v->hh=h;v->th=ms();return 1;}
   v->sm=0;
   double cw=(v->u1-v->u0)*w,ch=(v->v1-v->v0)*h;if(cw>ch*PROP)cw=ch*PROP;double e=AN/cw;if(e>1)e=1;int tw=w*e,th=h*e;reduce(w,h,tw,th,tmp);
@@ -277,6 +285,10 @@ static void agarra(XButtonEvent*b){static const unsigned char dir[12]={7,3,1,5,0
   XChangeProperty(d,asaw,XInternAtom(d,"_HYPER_HORA",False),XA_CARDINAL,32,PropModeReplace,(unsigned char*)&hola,1);   /* xfwm4 agarra el raton con la hora del ultimo suceso que vio; sin esto es anterior al clic y X se lo niega */
   XUngrabPointer(d,b->time);XEvent e={0};e.xclient.type=ClientMessage;e.xclient.window=asaw;e.xclient.message_type=XInternAtom(d,"_NET_WM_MOVERESIZE",False);e.xclient.format=32;
   e.xclient.data.l[0]=b->x_root;e.xclient.data.l[1]=b->y_root;e.xclient.data.l[2]=dir[deasa(b->window)];e.xclient.data.l[3]=1;e.xclient.data.l[4]=1;XSendEvent(d,root,False,SubstructureNotifyMask|SubstructureRedirectMask,&e);XFlush(d);}
+/* auriculares: el nucleo avisa por el canal de control de la tarjeta de sonido. Sin procesos ni sondeos */
+static int fcas=-1,cascos=-1;static int hay(void){struct snd_ctl_elem_value v;memset(&v,0,sizeof v);v.id.iface=SNDRV_CTL_ELEM_IFACE_CARD;strcpy((char*)v.id.name,"Headphone Jack");return ioctl(fcas,SNDRV_CTL_IOCTL_ELEM_READ,&v)<0?-1:v.value.integer.value[0]!=0;}
+static void oyecascos(void){for(int k=0;k<4;k++){char f[40];snprintf(f,40,"/dev/snd/controlC%d",k);fcas=open(f,O_RDONLY|O_NONBLOCK|O_CLOEXEC);if(fcas<0)continue;int si=1;if((cascos=hay())>=0&&ioctl(fcas,SNDRV_CTL_IOCTL_SUBSCRIBE_EVENTS,&si)>=0)return;close(fcas);fcas=-1;}}
+static void leecascos(void){struct snd_ctl_event e[16];ssize_t k;while((k=read(fcas,e,sizeof e))>0);if(k<0&&errno!=EAGAIN&&errno!=EINTR){close(fcas);fcas=-1;return;}int c=hay();if(c>=0&&c!=cascos){cascos=c;printf("cascos%d\n",c);fflush(stdout);}}
 int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);SH=atoi(va[4]);}d=XOpenDisplay(NULL);if(!d)return 1;root=DefaultRootWindow(d);XSetErrorHandler(mudo);prepara();const char*r=getenv("XDG_RUNTIME_DIR");snprintf(dir,256,"%s/hyperos",r?r:"/tmp");mkdir(dir,0700);
 #define A(v,s) v=XInternAtom(d,s,False)
   A(A_marca,"_HYPER_ESCRITORIO");A(A_cual,"_NET_CURRENT_DESKTOP");A(A_cuantos,"_NET_NUMBER_OF_DESKTOPS");A(A_lista,"_NET_CLIENT_LIST");A(A_activa,"_NET_ACTIVE_WINDOW");A(A_nombre,"_NET_WM_NAME");A(A_utf8,"UTF8_STRING");A(A_estado,"_NET_WM_STATE");A(A_salta,"_NET_WM_STATE_SKIP_TASKBAR");A(A_oculta,"_NET_WM_STATE_HIDDEN");A(A_plena,"_NET_WM_STATE_FULLSCREEN");A(A_tipo,"_NET_WM_WINDOW_TYPE");A(A_dock,"_NET_WM_WINDOW_TYPE_DOCK");A(A_escr,"_NET_WM_WINDOW_TYPE_DESKTOP");A(A_cerrar,"_NET_CLOSE_WINDOW");A(A_csd,"_GTK_FRAME_EXTENTS");
@@ -284,7 +296,9 @@ int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);
   unsigned ex[]={0,LockMask,Mod2Mask,LockMask|Mod2Mask};for(int i=0;i<4;i++){XGrabKey(d,kTab,Mod1Mask|ex[i],root,False,GrabModeAsync,GrabModeAsync);XGrabKey(d,kTab,Mod1Mask|ShiftMask|ex[i],root,False,GrabModeAsync,GrabModeAsync);XGrabKey(d,kTab,Mod4Mask|ex[i],root,False,GrabModeAsync,GrabModeAsync);XGrabKey(d,kA,Mod4Mask|ex[i],root,False,GrabModeAsync,GrabModeAsync);}
   int ev,er,ma=2,mi=1;if(XQueryExtension(d,"XInputExtension",&xi,&ev,&er)&&XIQueryVersion(d,&ma,&mi)==Success){unsigned char m[4]={0};XISetMask(m,XI_RawKeyPress);XISetMask(m,XI_RawKeyRelease);XISetMask(m,XI_RawButtonPress);XISetMask(m,XI_RawButtonRelease);XIEventMask em={XIAllMasterDevices,sizeof m,m};XISelectEvents(d,root,&em,1);}
   XSelectInput(d,root,PropertyChangeMask|SubstructureNotifyMask);sincroniza();Window ant=activa();alfrente(ant);for(int i=0;i<n;i++)captura(i,0);puts("listo");lista("lista");fflush(stdout);tcap=ms()+15000;tasa=ms()+300;miracopia();int erd;if(!XDamageQueryExtension(d,&evd,&erd))return 1;int solo=0;char buf[512];size_t bl=0;
+  oyecascos();int xkbe=-1,xkbo,xkba=XkbMajorVersion,xkbi=XkbMinorVersion,mayus=0;Atom acaps=XInternAtom(d,"Caps Lock",False);if(XkbQueryExtension(d,&xkbo,&xkbe,&(int){0},&xkba,&xkbi)){XkbSelectEventDetails(d,XkbUseCoreKbd,XkbIndicatorStateNotify,XkbAllIndicatorsMask,XkbAllIndicatorsMask);Bool q=False;XkbGetNamedIndicator(d,acaps,NULL,&q,NULL,NULL);mayus=q;}else xkbe=-1;
   for(;;){while(XPending(d)){XEvent e;XNextEvent(d,&e);
+      if(e.type==xkbe){if(((XkbEvent*)&e)->any.xkb_type==XkbIndicatorStateNotify){Bool q=False;XkbGetNamedIndicator(d,acaps,NULL,&q,NULL,NULL);if(q!=mayus){mayus=q;printf("mayus%d\n",q?1:0);fflush(stdout);}}continue;}   /* Bloq Mayus: solo avisa cuando cambia */
       if(e.type==ButtonPress&&deasa(e.xbutton.window)>=0){agarra(&e.xbutton);continue;}
       if(e.type==CreateNotify&&(dentro||ms()-tve0<800)&&!abierto&&!e.xcreatewindow.override_redirect)nvcrea(e.xcreatewindow.window);
       if(e.type==DestroyNotify&&nnv)nvborra(e.xdestroywindow.window);
@@ -314,7 +328,7 @@ int main(int nv,char**va){if(nv>4){OX=atoi(va[1]);OY=atoi(va[2]);SW=atoi(va[3]);
         if(e.xcookie.evtype==XI_RawButtonPress&&q->detail==3&&abajo(kSupL,kSupR)){Window rr,hijo;int x,y;unsigned mm;if(XQueryPointer(d,root,&rr,&hijo,&x,&y,&x,&y,&mm)&&hijo)for(int j=0;j<n;j++)if(mru[j].df==hijo)conmano(mru[j].id);}
         if(e.xcookie.evtype==XI_RawButtonRelease){manof=0;if(mano)tmano=ms()+90;if(q->detail==1&&!abierto&&!dentro)tsuelta=ms()+160;XFreeEventData(d,&e.xcookie);continue;}int s=(e.xcookie.evtype!=XI_RawButtonPress)&&(q->detail==kSupL||q->detail==kSupR);
         if(e.xcookie.evtype==XI_RawKeyRelease){if(s&&solo&&!abierto){puts("super");fflush(stdout);}if(s)solo=0;}else{solo=s;if(e.xcookie.evtype==XI_RawKeyPress&&(q->detail==kIzq||q->detail==kDer)&&!abierto&&!dentro&&abajo(kSupL,kSupR)&&!abajo(kCtl,kCtr)){tmitad=ms()+560;if(n)mru[0].ml=-1;}else if(q->detail!=kSupL&&q->detail!=kSupR)tmitad=0;}XFreeEventData(d,&e.xcookie);}}
-    long long f=tcap;if(tmini&&tmini<f)f=tmini;if(tlista&&tlista<f)f=tlista;if(ttapa&&ttapa<f)f=ttapa;if(tescr&&tescr<f)f=tescr;if(tquita&&tquita<f)f=tquita;if(tcopia&&tcopia<f)f=tcopia;if(tsel&&tsel<f)f=tsel;if(thd&&thd<f)f=thd;if(tpend&&tpend<f)f=tpend;if(tpuesta&&tpuesta<f)f=tpuesta;if(tmitad&&tmitad<f)f=tmitad;if(tlado&&tlado<f)f=tlado;if(tsuelta&&tsuelta<f)f=tsuelta;if(tasa&&tasa<f)f=tasa;if(tmano&&tmano<f)f=tmano;if(tve&&tve<f)f=tve;f-=ms();struct pollfd p[2]={{ConnectionNumber(d),POLLIN,0},{0,POLLIN,0}};poll(p,2,f<0?0:(int)f);long long h=ms();
+    long long f=tcap;if(tmini&&tmini<f)f=tmini;if(tlista&&tlista<f)f=tlista;if(ttapa&&ttapa<f)f=ttapa;if(tescr&&tescr<f)f=tescr;if(tquita&&tquita<f)f=tquita;if(tcopia&&tcopia<f)f=tcopia;if(tsel&&tsel<f)f=tsel;if(thd&&thd<f)f=thd;if(tpend&&tpend<f)f=tpend;if(tpuesta&&tpuesta<f)f=tpuesta;if(tmitad&&tmitad<f)f=tmitad;if(tlado&&tlado<f)f=tlado;if(tsuelta&&tsuelta<f)f=tsuelta;if(tasa&&tasa<f)f=tasa;if(tmano&&tmano<f)f=tmano;if(tve&&tve<f)f=tve;f-=ms();struct pollfd p[3]={{ConnectionNumber(d),POLLIN,0},{0,POLLIN,0},{fcas,POLLIN,0}};poll(p,3,f<0?0:(int)f);long long h=ms();if(fcas>=0&&p[2].revents)leecascos();
     if(tmitad&&h>=tmitad){tmitad=0;mitad();}
     if(tve&&h>=tve)ve();
     if(tsuelta&&h>=tsuelta){tsuelta=0;suelta();}

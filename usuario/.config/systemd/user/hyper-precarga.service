@@ -1,0 +1,8 @@
+[Unit]
+Description=Precarga en memoria los programas que se usan (primera apertura mas rapida)
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/hyperos/hyper-precarga carga
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

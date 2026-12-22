@@ -15,11 +15,11 @@ Rectangle {
     Timer { id: asienta; interval: 450; onTriggered: { m.lleva = -1; m.mira() } }   // tras soltar, no vuelve atras mientras el reproductor responde
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: m.toca() }
     Caratula { x: 16; y: 16; width: 56; height: 56; url: m.visible && m.media ? m.media.trackArtUrl : "" }
-    Text { x: 86; y: 20; width: m.width - 108; elide: Text.ElideRight; textFormat: Text.PlainText; text: m.media ? m.media.trackTitle || m.media.identity : ""; color: Tema.texto; font { family: Tema.letra; pixelSize: 18; weight: Font.Medium } }
-    Text { x: 86; y: 47; width: m.width - 108; elide: Text.ElideRight; textFormat: Text.PlainText; text: m.media ? m.media.trackArtist || (m.media.trackTitle ? m.media.identity : "") : ""; color: Tema.tenue; font { family: Tema.letra; pixelSize: 14 } }
-    Mando { x: m.width / 2 - 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoPrevious; icono: "skip_previous"; onToca: m.media.previous() }
+    Rotulo { pasea: true; x: 86; y: 20; width: m.width - 108; quieto: !m.corre; text: m.media ? m.media.trackTitle || m.media.identity : ""; tam: 18; peso: Font.Medium }
+    Rotulo { x: 86; y: 47; width: m.width - 108; quieto: !m.corre; text: m.media ? m.media.trackArtist || (m.media.trackTitle ? m.media.identity : "") : ""; color: Tema.tenue; tam: 14 }
+    Mando { x: m.width / 2 - 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoPrevious; icono: "skip_previous"; hacia: -1; onToca: m.media.previous() }
     Mando { x: m.width / 2 - tam / 2; y: 90; tam: 38; icono: "play_arrow"; otro: "pause"; cambia: m.media !== null && m.media.isPlaying; onToca: if (m.media) m.media.togglePlaying() }
-    Mando { x: m.width / 2 + 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoNext; icono: "skip_next"; onToca: m.media.next() }
+    Mando { x: m.width / 2 + 133 - tam / 2; y: 93; tam: 32; visible: m.media !== null && m.media.canGoNext; icono: "skip_next"; hacia: 1; onToca: m.media.next() }
     Text { width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.reloj(m.lleva >= 0 && m.largo > 0 ? m.lleva * m.largo : m.pos); color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
     Text { x: m.width - 82; width: 82; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: riel.verticalCenter; text: m.largo > 0 ? m.reloj(m.largo) : m.media && m.media.isPlaying ? "En vivo" : "00:00"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 13; features: ({ "tnum": 1 }) } }
     Resorte { id: gordo; meta: tira.pressed ? 1 : tira.containsMouse ? .5 : 0; z: 1; entra: .24; sale: .3 }

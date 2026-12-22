@@ -1,0 +1,6 @@
+picom 13 (commit d87a5ba, el mismo del paquete de Arch) con hyper-opaca.patch.
+Que hace: las ventanas con canal alfa que pintan todo su interior (hyper-ventanas las marca con _HYPER_OPACA) cuentan como opacas cuando
+estan maximizadas, y picom no dibuja lo que tapan. Con 4 maximizadas: grafica 187 -> 61 ms/s (cambios pequenos), 453 -> 235 (pantalla entera).
+Regla en ~/.config/picom/picom.conf (linea con _HYPER_OPACA). Lo lanza ~/.local/bin/hyper-compositor; si no arranca usa /usr/bin/picom sin esa regla.
+Quitar: borrar esta carpeta y cerrar picom (el lanzador vuelve al de fabrica).
+Recompilar: git clone --depth 1 --branch v13 https://github.com/yshui/picom.git; git apply hyper-opaca.patch; meson setup --buildtype=release obra; ninja -C obra (hacen falta meson, ninja y uthash).

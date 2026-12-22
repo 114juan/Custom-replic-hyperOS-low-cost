@@ -1,0 +1,11 @@
+#!/bin/sh
+# Inicio de sesion estilo HyperOS. Si no arranca, se cae o no pinta en 12 s (por ejemplo, tras una actualizacion), abre el de fabrica
+B=${HYPER_ENTRADA:-/usr/local/lib/hyper-entrada}
+if [ -x "$B/hyper-entrada" ]; then
+  p=; trap '[ -n "$p" ] && kill "$p" 2>/dev/null; exit 0' TERM INT HUP
+  FONTCONFIG_FILE=$B/fuentes.conf FREETYPE_PROPERTIES="autofitter:no-stem-darkening=0 cff:no-stem-darkening=0" XCURSOR_THEME=Qogir-Dark XCURSOR_SIZE=24 QT_FORCE_STDERR_LOGGING=1 "$B/hyper-entrada" & p=$!
+  wait "$p"; r=$?
+  [ $r = 0 ] && exit 0   # ha entrado
+  echo "hyper-entrada ha fallado ($r): se abre la de fabrica" >&2; trap - TERM INT HUP
+fi
+exec slick-greeter

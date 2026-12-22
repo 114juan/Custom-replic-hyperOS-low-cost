@@ -1,0 +1,7 @@
+[Unit]
+Description=Precarga unos segundos despues de iniciar sesion
+[Timer]
+OnStartupSec=12s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

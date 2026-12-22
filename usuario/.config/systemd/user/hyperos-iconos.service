@@ -1,0 +1,9 @@
+[Unit]
+Description=Iconos HyperOS para apps nuevas
+[Service]
+Type=oneshot
+Nice=15
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/python3 %h/.local/share/hyperos/iconos.py

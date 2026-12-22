@@ -21,17 +21,18 @@ Item {
         MouseArea { id: mf; anchors.fill: parent; hoverEnabled: true; onClicked: dv.cajon() } }
     Row {
         id: fila; spacing: 11; visible: opacity > .01; opacity: dv.extra * Math.max(0, Math.min(1, dv.d * 2 - 1)); scale: .7 + .3 * dv.d
-        x: (dv.width - width) / 2; y: caja.y + (caja.height - height) / 2
+        x: Math.round((dv.width - width) / 2); y: dv.d === 1 ? Math.round(caja.y + (caja.height - height) / 2) : caja.y + (caja.height - height) / 2
         Rectangle { width: 2; height: 38; radius: 1; color: "#c6c6c6"; anchors.verticalCenter: parent.verticalCenter }
         // la app nueva se funde en el hueco de la que se va; las demas no se mueven (o se deslizan, si cambia el numero)
         ListView { width: Math.max(0, count * 57 - 11); height: 46; orientation: ListView.Horizontal; spacing: 11; interactive: false; model: Modelo { lista: dv.apps }
             add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240 } Curva { property: "scale"; from: .6; to: 1; duration: 420 } }
             remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 180 } Curva { property: "scale"; to: .6; duration: 260 } }
             displaced: Transition { Curva { property: "x"; duration: 420 } NumberAnimation { property: "opacity"; to: 1; duration: 160 } Curva { property: "scale"; to: 1; duration: 260 } }
-            delegate: Item { id: it; required property var modelData; width: 46; height: 46
-                Dibujo { width: 46; height: 46; lado: 46; nombre: it.modelData.icon; Resorte { id: dp; meta: m.pressed ? .9 : 1; z: .99; entra: .3; sale: .15 } scale: dp.val; layer { enabled: dp.val !== 1; smooth: true } }
+            delegate: Item { id: it; required property var modelData; width: 46; height: 46; readonly property bool esta: dv.abiertas[it.modelData.id] === true
+                Suave { id: alza; meta: m.containsMouse && !m.pressed ? 1 : 0; dur: .24; durBaja: .32 }   // con el raton encima se levanta un poco
+                Dibujo { y: -4 * alza.val; width: 46; height: 46; lado: 46; nombre: it.modelData.icon; Resorte { id: dp; meta: m.pressed ? .9 : 1; z: .99; entra: .3; sale: .15 } scale: dp.val; layer { enabled: dp.val !== 1; smooth: true } }
                 Globo { n: dv.globos[it.modelData.id] || 0; tam: 17; anchors { right: parent.right; top: parent.top; margins: -5 } }
-                Rectangle { visible: dv.abiertas[it.modelData.id] === true; anchors.horizontalCenter: parent.horizontalCenter; y: 48; height: 3; radius: 1.5; width: dv.actual === it.modelData.id ? 12 : 4; color: dv.actual === it.modelData.id ? Tema.azul : "#3c3c3c"; Behavior on width { Curva { duration: 360 } } }
-                MouseArea { id: m; anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (dv.menu ? Qt.RightButton : 0); function da(b) { const p = it.mapToItem(dv, 23, 23); dv.toca(it.modelData, p.x, p.y, b) } onClicked: e => da(e.button); onPressAndHold: e => { if (dv.menu && e.button === Qt.LeftButton) da(Qt.RightButton); else e.accepted = false } } } }
+                Rectangle { opacity: it.esta ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 240 } } anchors.horizontalCenter: parent.horizontalCenter; y: 48; height: 3; radius: 1.5; width: !it.esta ? 1 : dv.actual === it.modelData.id ? 12 : 4; color: dv.actual === it.modelData.id ? Tema.azul : "#3c3c3c"; Behavior on color { ColorAnimation { duration: 240 } } Behavior on width { Curva { duration: 360 } } }
+                MouseArea { id: m; hoverEnabled: true; anchors { fill: parent; margins: -5; bottomMargin: -8 } acceptedButtons: Qt.LeftButton | Qt.MiddleButton | (dv.menu ? Qt.RightButton : 0); function da(b) { const p = it.mapToItem(dv, 23, 23); dv.toca(it.modelData, p.x, p.y, b) } onClicked: e => da(e.button); onPressAndHold: e => { if (dv.menu && e.button === Qt.LeftButton) da(Qt.RightButton); else e.accepted = false } } } }
     }
 }

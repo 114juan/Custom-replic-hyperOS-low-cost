@@ -8,6 +8,9 @@ Item {
     property var copias: []; property string filtro: ""; property real ahora: 0
     readonly property var lista: { const f = filtro.trim().toLowerCase(); return copias.map((c, i) => ({ id: c.id, img: c.img, texto: c.texto, t: c.t, i: i })).filter(c => !f || !c.img && c.texto.toLowerCase().includes(f)) }
     function abre() { ahora = Date.now(); busca.text = ""; ls.currentIndex = 0; ls.positionViewAtBeginning(); busca.forceActiveFocus() }
+    function releva() { hoj.salta(1); cambio.va(1, 0); cam.viaja() }   // venia de los emojis: misma caja, solo cambia lo de dentro
+    function cede() { hoj.salta(0) }
+    readonly property real des: cambio.val; Resorte { id: cambio; z: 1; entra: .34; sale: .34; fin: .002 }
     function hace(t) { const m = Math.floor((ahora - t) / 60000); return m < 1 ? "ahora" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h" : Math.floor(m / 1440) + " d" }
     readonly property real k: hoj.val; Resorte { id: hoj; meta: v.vivo ? 1 : 0; z: .95; entra: .38; sale: .24 }
     Rectangle { anchors.fill: parent; color: "#000000"; opacity: .28 * v.k; MouseArea { anchors.fill: parent; onClicked: v.fuera() } }
@@ -17,8 +20,8 @@ Item {
         MouseArea { anchors.fill: parent }
         Rectangle { id: campo; x: 18; y: 18; width: 436; height: 44; radius: 22; color: "#1a1a1b"; border { width: 1; color: busca.text ? Tema.azul : "transparent" }
             Simbolo { x: 15; anchors.verticalCenter: parent.verticalCenter; text: "search"; tam: 20; color: Tema.tenue }
-            Text { visible: !busca.text; x: 46; anchors.verticalCenter: parent.verticalCenter; text: "Buscar en lo copiado"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } }
-            TextInput { id: busca; anchors { fill: parent; leftMargin: 46; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } clip: true
+            Text { visible: !busca.text; x: 49; anchors.verticalCenter: parent.verticalCenter; text: "Buscar en lo copiado"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } }
+            TextInput { id: busca; anchors { fill: parent; leftMargin: 46; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; cursorDelegate: Cursor {} font { family: Tema.letra; pixelSize: 15 } clip: true
                 onTextChanged: { v.filtro = text; ls.currentIndex = 0; ls.positionViewAtBeginning() }
                 Keys.onPressed: e => {
                     const n = v.lista.length, i = ls.currentIndex
@@ -30,9 +33,9 @@ Item {
                     else if (e.key === Qt.Key_Up) ls.currentIndex = Math.max(0, i - 1)
                     else return
                     e.accepted = true } } }
-        Cambio { x: 466; y: 18; cual: 1; onOtro: v.emojis() }
+        Cambio { id: cam; x: 466; y: 18; cual: 1; onOtro: v.emojis() }
         ListView {
-            id: ls; x: 18; y: 74; width: 544; height: 296; spacing: 7; clip: true; cacheBuffer: 400; boundsBehavior: Flickable.DragOverBounds; flickDeceleration: 2600; maximumFlickVelocity: 5000; highlightMoveDuration: 0
+            id: ls; opacity: 1 - v.des; transform: Translate { x: 40 * v.des } x: 18; y: 74; width: 544; height: 296; spacing: 7; clip: true; cacheBuffer: 400; boundsBehavior: Flickable.DragOverBounds; flickDeceleration: 2600; maximumFlickVelocity: 5000; highlightMoveDuration: 0
             model: Modelo { lista: v.lista }
             displaced: Transition { Curva { property: "y"; duration: 420 } }
             remove: Transition { ParallelAnimation { NumberAnimation { property: "opacity"; to: 0; duration: 180 } Curva { property: "x"; to: 120; duration: 260 } } }

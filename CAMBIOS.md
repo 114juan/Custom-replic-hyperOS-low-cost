@@ -24,7 +24,12 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | Cambio | Por qué | Deshacer |
 |---|---|---|
 | **Atajos** · `teclas-raton.service`, `70-uinput-rueda.rules`, `uinput.conf` | AltGr + flechas hace scroll; Ctrl + Alt + 2 escribe @. | Quitar `~/.config/autostart/teclas-raton.desktop` y los dos archivos de `/etc` |
-| **Pantalla de inicio** · `/etc/lightdm/slick-greeter.conf` | Mismo aspecto que el escritorio. | Restaurar el del paquete |
+| **Inicio de sesión propio** · `greeter-session=hyper-entrada` en `/etc/lightdm/lightdm.conf`, `/usr/local/lib/hyper-entrada/`, `/usr/local/bin/hyper-entrada-sesion` | Igual que la pantalla de bloqueo de la tablet: negro, hora fina, carita y estado. Si se cae, se cuelga o no pinta en 12 s, abre solo el de fábrica. | `sudo bash ~/.local/share/hyperos/entrada/instala.sh --quita` |
+| **Inicio de reserva** · `/etc/lightdm/slick-greeter.conf` | El de fábrica, con el aspecto del escritorio. No quitar `lightdm-slick-greeter`: es la salida de emergencia. | Restaurar el del paquete |
+| **Pantalla de bloqueo** · `hyper-reloj` en `/usr/lib/xfce4-screensaver/` y su bloque en `~/.config/gtk-3.0/gtk.css` | Mismo diseño que el inicio de sesión. | Restaurar los dos archivos |
+| **Letra por franjas** · `~/.config/fontconfig/conf.d/09-hyper-franjas.conf` y `xsettings /Xft/RGBA` = `rgb` | A 112 ppp la letra solo en grises se ve pixelada; así usa las tres franjas de color de cada píxel. | Borrar el archivo y poner `none` |
+| **Compositor con parche** · `~/.local/share/hyperos/picom/` | El de fábrica dibuja también lo que tapan las ventanas maximizadas. Con 4 maximizadas, de 187 a 61 ms de gráfica por segundo. | Borrar la carpeta y cerrar picom: se usa el del sistema |
+| **Avisos de conexión de `nm-applet`** desactivados | Los da el panel con una píldora. | `gsettings reset org.gnome.nm-applet disable-connected-notifications` (y `disable-disconnected-notifications`) |
 | **Pesos de MiSans** · `/etc/fonts/conf.d/09-misans-pesos.conf` | Que cada grosor de la letra se elija bien. | Borrar el archivo |
 | **Ajustes del fondo** · `/usr/local/bin/xfdesktop-settings` | El clic derecho en el escritorio abre los ajustes propios. | Borrar el archivo |
 
@@ -44,5 +49,7 @@ comprueba-equipo
 
 ## Pendiente de probar
 
+- El inicio de sesión propio en un arranque real: se ha probado en una pantalla virtual y con una copia aparte de LightDM.
+- La píldora de auriculares con unos auriculares de verdad.
 - `bateria-real` tras reiniciar, tras suspender y con el núcleo 7.3. Con el 7.3 solo se ha contrastado con su código fuente.
 - `potencia-cpu` tras reiniciar y tras suspender.

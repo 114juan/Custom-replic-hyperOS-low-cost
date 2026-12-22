@@ -16,15 +16,15 @@ PanelWindow {
     HoverHandler { id: sobre }
     Resorte { id: ok; meta: o.activa ? 1 : 0; entra: .4; sale: .3 }
     component Pieza: Item { id: pz; property int n: 0; readonly property real k: rk.val; Resorte { id: rk; meta: o.activa ? 1 : 0; retraso: 45 * pz.n; entra: .4; sale: .26 } opacity: Math.min(1, k * 1.4); transform: Translate { x: 78 * (1 - k) } width: 62; visible: o.viva && k > .005 }
-    component Pildora: Pieza { id: pi; property string icono: ""; property bool on: false; signal toca(); height: 42; visible: o.viva && o.conMas && k > .005
+    component Pildora: Pieza { id: pi; property string icono: ""; property string otro: ""; property string gesto: "late"; property bool on: false; signal toca(); height: 42; visible: o.viva && o.conMas && k > .005
         Rectangle { anchors.fill: parent; radius: 21; color: pi.on ? Tema.claro : mp.containsMouse ? "#3a3a3d" : "#2b2b2d"; Behavior on color { ColorAnimation { duration: 180 } } Hunde { id: hu; zona: mp; a: .92 } scale: hu.val; layer { enabled: hu.val !== 1; smooth: true }
-            Simbolo { anchors.centerIn: parent; text: pi.icono; tam: 23; color: pi.on ? Tema.rojo : Tema.texto; Behavior on color { ColorAnimation { duration: 180 } } } }
+            Vivo { anchors.centerIn: parent; icono: pi.icono; otro: pi.otro; tachado: pi.on; gesto: pi.gesto; onTachadoChanged: if (!tachado) haz(); tam: 23; color: pi.on ? Tema.rojo : Tema.texto; Behavior on color { ColorAnimation { duration: 180 } } } }
         MouseArea { id: mp; anchors.fill: parent; hoverEnabled: true; onClicked: { pi.toca(); fin.restart() } } }
     Pieza { height: 190
         Barra { anchors.fill: parent; color: "#2b2b2d"; valor: o.mudo ? 0 : o.valor; tinte: o.tipo === "vol" ? Tema.azul : "#ff9f0a"
-            icono: o.tipo === "bri" ? "light_mode" : o.mudo ? "volume_off" : o.valor > 0.5 ? "volume_up" : "volume_down"
+            tipo: o.tipo; mudo: o.mudo
             onMueve: x => { o.valor = x; o.mudo = false; o.cambia(o.tipo, x); fin.restart() } }
         Item { width: 62; height: 34; visible: o.conMas; Simbolo { anchors.centerIn: parent; text: "more_horiz"; tam: 22; color: o.valor > .88 && !o.mudo ? "#8a8a8e" : "#c8c8ca" } MouseArea { anchors.fill: parent; onClicked: { o.activa = false; o.mas() } } } }
-    Pildora { n: 1; y: 200; icono: o.mudo ? "volume_off" : "volume_mute"; on: o.mudo; onToca: o.calla() }
-    Pildora { n: 2; y: 252; icono: o.silencio ? "notifications_off" : "notifications"; on: o.silencio; onToca: o.silencia() }
+    Pildora { n: 1; y: 200; icono: "volume_up"; otro: "volume_off"; on: o.mudo; onToca: o.calla() }
+    Pildora { n: 2; y: 252; icono: "notifications"; otro: "notifications_off"; gesto: "campana"; on: o.silencio; onToca: o.silencia() }
 }

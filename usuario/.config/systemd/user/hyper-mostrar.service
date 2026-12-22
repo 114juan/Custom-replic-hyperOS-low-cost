@@ -1,0 +1,7 @@
+[Unit]
+Description=«Mostrar en carpeta» con el gestor de archivos propio
+[Service]
+ExecStart=%h/.local/bin/hyper-mostrar
+Restart=on-failure
+[Install]
+WantedBy=default.target

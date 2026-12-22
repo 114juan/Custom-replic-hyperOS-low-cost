@@ -1,0 +1,8 @@
+[Unit]
+Description=Aprende cada dos horas que programas se usan
+[Timer]
+OnStartupSec=20min
+OnUnitActiveSec=2h
+AccuracySec=5min
+[Install]
+WantedBy=timers.target

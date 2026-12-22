@@ -167,7 +167,7 @@ Item {
                 onClicked: e => { if (!movida) v.pide((e.button === Qt.MiddleButton ? "cierra " : "activa ") + t.w.id) } }
             Suave { id: tir; dur: .3 }
             // cerrar sin rodeos: la X esta siempre a la vista y se pulsa en 44 px aunque se dibuje pequena
-            Rectangle { parent: letras; x: t.x + t.width - 33 * v.esc; y: t.y - 37 * v.esc; width: 28; height: 28; radius: 14; scale: v.esc * hx.val; transformOrigin: Item.TopLeft
+            Rectangle { parent: letras; x: t.x + t.width - 33 * v.esc; y: t.y - 37 * v.esc; width: 28; height: 28; radius: 14; scale: v.esc * hx.val; layer { enabled: v.esc !== 1 || hx.val !== 1; smooth: true } transformOrigin: Item.TopLeft
                 opacity: t.opacity * Math.max(0, v.ab * 2.5 - 1.5) * (equis.containsMouse || rat.containsMouse || t.index === v.sel ? 1 : .6); visible: opacity > .01 && t.visible
                 color: equis.containsMouse ? Tema.rojo : t.index === v.sel ? "#6a6a6a" : "#2e2e2e"; Behavior on color { ColorAnimation { duration: 140 } }
                 Hunde { id: hx; zona: equis; a: .86 } Simbolo { anchors.centerIn: parent; text: "close"; tam: 17 }
@@ -176,11 +176,11 @@ Item {
     }
     Rectangle {
         z: 30; visible: v.ventanas.length > 0 && v.ab > .01; opacity: v.ab; y: 36 - 14 * (1 - v.ab); anchors { right: parent.right; rightMargin: 43 }
-        width: limpia.width + 44; height: 45; radius: 22.5; color: v.confirma ? Tema.rojo : "#2e2e2e"; Behavior on color { ColorAnimation { duration: 220 } }
+        width: anl.val; height: 45; Suave { id: anl; meta: limpia.width + 44; vale: v.vivo && v.ab > .9; dur: .3 } Hunde { id: hl; zona: ml; a: .95 } scale: hl.val; transformOrigin: Item.Right; layer { enabled: hl.val !== 1; smooth: true } radius: 22.5; color: v.confirma ? Tema.rojo : "#2e2e2e"; Behavior on color { ColorAnimation { duration: 220 } }
         Row { id: limpia; anchors.centerIn: parent; spacing: 8
-            Simbolo { anchors.verticalCenter: parent.verticalCenter; text: "mop"; tam: 20; lleno: false }
-            Text { text: v.confirma ? "¿Cerrar todas?" : "Cerrar todo"; color: Tema.texto; font { family: Tema.letra; pixelSize: 16 } } }
-        MouseArea { anchors.fill: parent; onClicked: if (v.confirma) v.pide("cierratodo"); else v.confirma = true }
+            Vivo { id: escoba; anchors.verticalCenter: parent.verticalCenter; icono: "mop"; lleno: false; gesto: "mece"; durada: .5; tam: 20 }
+            Rotulo { text: v.confirma ? "¿Cerrar todas?" : "Cerrar todo"; tam: 16; width: implicitWidth } }
+        MouseArea { id: ml; anchors.fill: parent; onPressed: escoba.haz(); onClicked: if (v.confirma) v.pide("cierratodo"); else v.confirma = true }
     }
     // el mismo dock del escritorio, que aqui nace de la linea gris
     property alias apps: dock.apps; property alias abiertas: dock.abiertas

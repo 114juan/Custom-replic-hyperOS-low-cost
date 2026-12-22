@@ -13,9 +13,9 @@
 class QQuickItem;
 class Tarea : public QObject { // una operacion en marcha, para la tarjeta de progreso
     Q_OBJECT
-    Q_PROPERTY(QString titulo MEMBER titulo CONSTANT) Q_PROPERTY(QString detalle MEMBER detalle NOTIFY cambia) Q_PROPERTY(qreal progreso MEMBER progreso NOTIFY cambia) Q_PROPERTY(bool parando MEMBER parando NOTIFY cambia)
+    Q_PROPERTY(QString titulo MEMBER titulo CONSTANT) Q_PROPERTY(QString detalle MEMBER detalle NOTIFY cambia) Q_PROPERTY(qreal progreso MEMBER progreso NOTIFY cambia) Q_PROPERTY(bool parando MEMBER parando NOTIFY cambia) Q_PROPERTY(int estado MEMBER estado NOTIFY cambia) // 0 en marcha, 1 bien, 2 cancelada o con fallos
 public:
-    using QObject::QObject; QString titulo, detalle; qreal progreso = -1; bool parando = false; std::shared_ptr<ops::Trabajo> t; qint64 desde = 0;
+    using QObject::QObject; QString titulo, detalle; qreal progreso = -1; bool parando = false; int estado = 0; std::shared_ptr<ops::Trabajo> t; qint64 desde = 0;
     Q_INVOKABLE void cancela();
 Q_SIGNALS: void cambia();
 };

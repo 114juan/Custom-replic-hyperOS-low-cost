@@ -44,20 +44,20 @@ PanelWindow {
     Medidor { id: med; limite: 700 }
     Medidor { id: sal; limite: Math.max(200, Math.min(480, retira.interval - 20)) }
     Image { id: img; visible: false; cache: false; asynchronous: false; mipmap: true; source: e.nfoto ? e.dir + "pantalla-" + e.nfoto + ".ppm" : "" }
-    Image { id: bor; visible: false; cache: false; asynchronous: false; source: e.nfoto ? e.dir + "borrosa-" + e.nfoto + ".ppm" : "" }
+    Image { id: bor_; visible: false; cache: false; asynchronous: false; source: e.nfoto ? e.dir + "borrosa-" + e.nfoto + ".ppm" : "" }
     Item {
         id: fondo; anchors.fill: parent
         readonly property bool vidrio: e.modo === "control" || e.modo === "avisos" || e.modo === "energia" || e.modo === "cajon" || e.modo === "abre"
         readonly property real r: rr.val; Resorte { id: rr; meta: e.vivo && !e.quieto && !e.plano ? 1 : 0; z: 1; entra: .52; sale: .34 }
         readonly property real hunde: e.modo === "recientes" ? .07 : .03
         // la pantalla retrocede y se desenfoca
-        Image { anchors.centerIn: parent; width: e.ancho * (1.08 - .08 * fondo.r); height: e.alto * (1.08 - .08 * fondo.r); source: bor.source; cache: false; asynchronous: false; smooth: true; visible: fondo.vidrio && fondo.r > .02 }
+        readonly property bool mezcla: vidrio && r > 0 && bor_.status === Image.Ready
+        ShaderEffect { anchors.fill: parent; visible: fondo.mezcla; property var foto: img; property var bor: bor_; property vector2d tam: Qt.vector2d(width, height); property vector2d bt: Qt.vector2d(Math.max(1, bor_.implicitWidth), Math.max(1, bor_.implicitHeight)); property real r: fondo.r; property real hunde: fondo.hunde; property real velo: .78; property real tapa: ft.tapa; property color base: "#1c1c1e"; fragmentShader: "vidrio.frag.qsb" }
         Foto { id: ft; borra: e.modo === "recientes" ? e.linea : Qt.vector4d(0, 0, 0, 0); tapa: barra.opacity > 0 ? 26 / e.alto : 0; anchors.centerIn: parent; width: e.ancho * (1 - fondo.hunde * fondo.r); height: e.alto * (1 - fondo.hunde * fondo.r); src: img; radio: 36 * Math.min(1, fondo.r * 3)
-            opacity: e.modo === "recientes" ? 1 - Math.min(1, fondo.r * 1.8) : 1 - fondo.r; visible: opacity > .005 }
+            opacity: e.modo === "recientes" ? 1 - Math.min(1, fondo.r * 1.8) : 1 - fondo.r; visible: opacity > .005 && !fondo.mezcla }
         // Alt+Tab: la ventana que se despega (o vuelve) no puede verse tambien en la foto
         Rectangle { readonly property real s: 1 - fondo.hunde * fondo.r; visible: e.modo === "recientes" && e.hueco !== null && ft.visible; color: "black"; radius: visible && e.hueco.gw >= e.ancho - 2 ? 0 : 14 * s
             x: visible ? e.ancho / 2 + (e.hueco.gx - e.ancho / 2) * s : 0; y: visible ? e.alto / 2 + (e.hueco.gy - e.alto / 2) * s : 0; width: visible ? e.hueco.gw * s : 0; height: visible ? e.hueco.gh * s : 0 }
-        Rectangle { anchors.fill: parent; color: "#1c1c1e"; opacity: fondo.vidrio ? .78 * fondo.r : 0 }
     }
     Item { id: escena; anchors.fill: parent }
     ShaderEffect { id: barra; width: e.ancho; height: 26; property var src: img; property real alto: 26 / e.alto; fragmentShader: "barra.frag.qsb"; visible: opacity > 0 && !e.fuera

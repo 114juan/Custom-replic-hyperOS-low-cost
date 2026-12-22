@@ -8,7 +8,7 @@ Item { id: o
     function abre() { abierto = true; forceActiveFocus() } function cierra() { if (abierto) { abierto = false; cerrado() } }
     Keys.onPressed: e => { e.accepted = true; if (e.key === Qt.Key_Escape) cierra(); else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_3) o.ponEstilo(e.key - Qt.Key_1) }
     MouseArea { anchors.fill: parent; enabled: o.abierto; acceptedButtons: Qt.AllButtons; onPressed: o.cierra(); onWheel: w => {} }
-    Rectangle { x: parent.width - width - 16; y: 54; width: 290; height: c.height + 32; radius: 22; color: "#242426"; border { width: 1; color: "#303033" } opacity: o.k; scale: .95 + .05 * o.k; transformOrigin: Item.TopRight
+    Rectangle { x: parent.width - width - 16; y: 54; width: 290; height: c.height + 32; radius: 22; color: "#242426"; border { width: 1; color: "#303033" } opacity: o.k; scale: .95 + .05 * o.k; layer.enabled: o.k < 1; layer.smooth: true; transformOrigin: Item.TopRight
         MouseArea { anchors.fill: parent }
         component Tit: Text { color: Tema.tenue; font { family: Tema.letra; pixelSize: 12 } }
         component Interruptor: Item { id: it; property string t; property bool on; signal toca(); width: c.width; height: 34; Text { anchors.verticalCenter: parent.verticalCenter; text: it.t; color: Tema.texto; font { family: Tema.letra; pixelSize: 14 } }

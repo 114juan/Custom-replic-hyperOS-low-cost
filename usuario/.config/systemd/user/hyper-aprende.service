@@ -1,0 +1,8 @@
+[Unit]
+Description=Apunta que programas se usan para precargarlos al iniciar sesion
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/hyperos/hyper-precarga aprende
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

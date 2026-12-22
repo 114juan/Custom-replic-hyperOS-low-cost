@@ -1,10 +1,14 @@
 #!/bin/sh
 # Mantiene vivo el compositor y le da prioridad.
-n=0
+# Usa nuestro picom, que no dibuja las ventanas tapadas por otra maximizada (ver ~/.local/share/hyperos/picom/LEEME).
+# Si no arranca (por ejemplo, tras una actualizacion), usa el de fabrica sin esa regla.
+C=$HOME/.config/picom/picom.conf; P=$HOME/.local/share/hyperos/picom/picom; n=0
 while [ $n -lt 5 ]; do
   t=$(date +%s)
   ( sleep 4; exec "$HOME/.local/bin/hyper-prioridad" ) &
-  picom --config "$HOME/.config/picom/picom.conf" >"$XDG_RUNTIME_DIR/picom.log" 2>&1
+  if [ $n -lt 2 ] && "$P" --version >/dev/null 2>&1; then p=$P c=$C
+  else p=/usr/bin/picom c=$XDG_RUNTIME_DIR/picom-fabrica.conf; sed '/_HYPER_OPACA/d' "$C" > "$c"; fi
+  "$p" --config "$c" >"$XDG_RUNTIME_DIR/picom.log" 2>&1
   [ $(( $(date +%s) - t )) -lt 20 ] && n=$((n+1)) || n=0
   sleep 0.5
 done

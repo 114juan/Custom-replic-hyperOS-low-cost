@@ -14,6 +14,7 @@
 ~/.local/share/themes/HyperOS-Dark -> usuario/.local/share/themes/HyperOS-Dark
 ~/.xprofile -> usuario/.xprofile
 ~/.config/environment.d/60-letra.conf -> usuario/.config/environment.d/60-letra.conf
+~/.config/fontconfig/conf.d -> usuario/.config/fontconfig/conf.d
 
 # Guiones
 ~/.local/bin/hyper -> usuario/.local/bin/hyper
@@ -34,6 +35,11 @@
 # Programas propios (código fuente)
 ~/.local/share/hyperos/ajustes -> usuario/.local/share/hyperos/ajustes
 ~/.local/share/hyperos/archivos -> usuario/.local/share/hyperos/archivos
+~/.local/share/hyperos/entrada -> usuario/.local/share/hyperos/entrada
+~/.local/share/hyperos/cara.svg -> usuario/.local/share/hyperos/cara.svg
+~/.local/share/hyperos/franjas.c -> usuario/.local/share/hyperos/franjas.c
+~/.local/share/hyperos/picom/LEEME -> usuario/.local/share/hyperos/picom/LEEME
+~/.local/share/hyperos/picom/hyper-opaca.patch -> usuario/.local/share/hyperos/picom/hyper-opaca.patch
 ~/.local/share/hyperos/emojis.json -> usuario/.local/share/hyperos/emojis.json
 ~/.local/share/hyperos/hyper-iconos-cache -> usuario/.local/share/hyperos/hyper-iconos-cache
 ~/.local/share/hyperos/hyper-precarga -> usuario/.local/share/hyperos/hyper-precarga
@@ -56,6 +62,13 @@
 ~/.config/systemd/user/avisa-agentes.service -> usuario/.config/systemd/user/avisa-agentes.service
 ~/.config/systemd/user/bateria-vigila.service -> usuario/.config/systemd/user/bateria-vigila.service
 ~/.config/systemd/user/teclas-raton.service -> usuario/.config/systemd/user/teclas-raton.service
+~/.config/systemd/user/hyper-mostrar.service -> usuario/.config/systemd/user/hyper-mostrar.service
+~/.config/systemd/user/hyper-aprende.service -> usuario/.config/systemd/user/hyper-aprende.service
+~/.config/systemd/user/hyper-aprende.timer -> usuario/.config/systemd/user/hyper-aprende.timer
+~/.config/systemd/user/hyper-precarga.service -> usuario/.config/systemd/user/hyper-precarga.service
+~/.config/systemd/user/hyper-precarga.timer -> usuario/.config/systemd/user/hyper-precarga.timer
+~/.config/systemd/user/hyperos-iconos.path -> usuario/.config/systemd/user/hyperos-iconos.path
+~/.config/systemd/user/hyperos-iconos.service -> usuario/.config/systemd/user/hyperos-iconos.service
 ~/.config/autostart/hyperos.desktop -> usuario/.config/autostart/hyperos.desktop
 ~/.config/autostart/picom.desktop -> usuario/.config/autostart/picom.desktop
 ~/.config/autostart/hyper-color.desktop -> usuario/.config/autostart/hyper-color.desktop

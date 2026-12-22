@@ -2,7 +2,7 @@
 """Segunda parte del tema HyperOS: copia ya dibujados (PNG) los iconos comunes de Papirus-Dark
 (acciones, carpetas, tipos de archivo, dispositivos y simbolicos) y genera la cache con sus pixeles.
 Asi los programas GTK no lanzan un proceso aislado (bwrap + glycin) para decodificar cada SVG."""
-import os, re, sys, subprocess, tempfile, cairo, gi
+import os, re, sys, subprocess, tempfile, ctypes, cairo, gi
 from concurrent.futures import ThreadPoolExecutor
 gi.require_version("Rsvg", "2.0")
 from gi.repository import Rsvg
@@ -27,9 +27,13 @@ def fuente(o, n, g):
                 if os.path.exists(c): return os.path.realpath(c)
     return os.path.realpath(f"{o}/{n}.svg")
 
+FR = ctypes.CDLL(f"{AQUI}/franjas.so").franjas; FR.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_float]; FR.restype = None
+
 def dibuja(svg, z, dst):
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, z, z); r = Rsvg.Rectangle(); r.x = r.y = 0; r.width = r.height = z
-    Rsvg.Handle.new_from_file(svg).render_document(cairo.Context(s), r); s.write_to_png(dst)
+    """Doce veces mas grande y reducido en luz lineal con cada color en su franja del panel (ver franjas.c)."""
+    K = 12; s = cairo.ImageSurface(cairo.FORMAT_ARGB32, z * K, z * K); r = Rsvg.Rectangle(); r.x = r.y = 0; r.width = r.height = z * K
+    Rsvg.Handle.new_from_file(svg).render_document(cairo.Context(s), r); s.flush(); q = cairo.ImageSurface(cairo.FORMAT_ARGB32, z, z); o, w = s.get_data(), q.get_data()
+    FR(ctypes.addressof(ctypes.c_char.from_buffer(o)), z, K, ctypes.addressof(ctypes.c_char.from_buffer(w)), 1, .1); del o, w; q.mark_dirty(); q.write_to_png(dst)
 
 def main():
     global hechos; dirs = []; ya = set()

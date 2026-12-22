@@ -1,0 +1,37 @@
+diff --git a/src/renderer/command_builder.c b/src/renderer/command_builder.c
+index 77567f5..e70cce8 100644
+--- a/src/renderer/command_builder.c
++++ b/src/renderer/command_builder.c
+@@ -43,10 +43,13 @@ commands_for_window_body(struct layer *layer, struct backend_command *cmd_base,
+ 		pixman_region32_subtract(&cmd->target_mask, &cmd->target_mask, frame_region);
+ 	}
+ 	pixman_region32_init(&cmd->opaque_region);
+-	if ((mode == WMODE_SOLID || mode == WMODE_FRAME_TRANS) && layer->opacity == 1.0 &&
+-	    !force_blend) {
++	// HyperOS: with `transparent-clipping`, a window that has an alpha channel but
++	// paints itself fully is opaque: don't draw what it hides.
++	bool tapa = layer->options.transparent_clipping && mode != WMODE_SOLID;
++	if ((mode == WMODE_SOLID || mode == WMODE_FRAME_TRANS || tapa) &&
++	    layer->opacity == 1.0 && !force_blend) {
+ 		pixman_region32_copy(&cmd->opaque_region, &cmd->target_mask);
+-		if (mode == WMODE_FRAME_TRANS) {
++		if (mode == WMODE_FRAME_TRANS && !tapa) {
+ 			pixman_region32_subtract(&cmd->opaque_region, &cmd->opaque_region,
+ 			                         frame_region);
+ 		}
+@@ -283,7 +286,7 @@ command_for_blur(struct layer *layer, struct backend_command *cmd,
+ }
+ 
+ static inline void
+-command_builder_apply_transparent_clipping(struct layout *layout, region_t *scratch_region) {
++__attribute__((unused)) command_builder_apply_transparent_clipping(struct layout *layout, region_t *scratch_region) {
+ 	// Going from top down, apply transparent-clipping
+ 	if (dynarr_is_empty(layout->layers)) {
+ 		return;
+@@ -538,6 +541,5 @@ void command_builder_build(struct command_builder *cb, struct layout *layout,
+ 
+ 	layout->number_of_commands = ncmds;
+ 
+-	command_builder_apply_transparent_clipping(layout, &cb->scratch_region);
+ 	command_builder_apply_shadow_clipping(layout, &cb->scratch_region);
+ }

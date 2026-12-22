@@ -4,6 +4,7 @@
   <property name="log-max-size-enabled" type="bool" value="true"/>
   <property name="applications" type="empty">
     <property name="known_applications" type="array">
+      <value type="string" value="Batería"/>
       <value type="string" value="Claude"/>
       <value type="string" value="HyperOS"/>
       <value type="string" value="notify-send"/>
@@ -12,8 +13,8 @@
   </property>
   <property name="theme" type="string" value="HyperOS"/>
   <property name="initial-opacity" type="double" value="1"/>
-  <property name="do-fadeout" type="bool" value="true"/>
-  <property name="do-slideout" type="bool" value="true"/>
+  <property name="do-fadeout" type="bool" value="false"/>
+  <property name="do-slideout" type="bool" value="false"/>
   <property name="expire-timeout" type="int" value="5"/>
   <property name="log-level" type="string" value="always"/>
   <property name="notification-log" type="bool" value="true"/>

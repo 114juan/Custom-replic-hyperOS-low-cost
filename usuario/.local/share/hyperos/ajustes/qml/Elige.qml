@@ -13,7 +13,7 @@ Item { id: m
     FontMetrics { id: tm; font { family: Tema.letra; pixelSize: 15 } }
     function anchoDe() { let w = 0; for (const o of ops) { w = Math.max(w, tm.advanceWidth(o.t)) } return Math.ceil(Math.min(420, Math.max(170, w + 74))) }
     Rectangle { id: caja; property real k: m.abierto ? 1 : 0; Behavior on k { Curva { dura: m.abierto ? 280 : 150 } } width: m.anchoDe(); height: Math.min(m.height - 16, m.ops.length * 42 + 12, 432); readonly property bool arriba: m.py + m.alto + height - 6 > m.height
-        x: Math.max(8, Math.min(m.width - width - 8, m.der - width)); y: Math.max(8, arriba ? Math.min(m.height - height - 8, m.py - height + 8) : m.py + m.alto - 8); radius: 18; color: Tema.flota; border { width: 1; color: "#39393c" } opacity: k; scale: .94 + .06 * k; transformOrigin: arriba ? Item.BottomRight : Item.TopRight
+        x: Math.max(8, Math.min(m.width - width - 8, m.der - width)); y: Math.max(8, arriba ? Math.min(m.height - height - 8, m.py - height + 8) : m.py + m.alto - 8); radius: 18; color: Tema.flota; border { width: 1; color: "#39393c" } opacity: k; scale: .94 + .06 * k; layer.enabled: k < 1; layer.smooth: true; transformOrigin: arriba ? Item.BottomRight : Item.TopRight
         ListView { id: l; anchors { fill: parent; margins: 6 } model: m.ops.length; clip: contentHeight > height; interactive: contentHeight > height; boundsBehavior: Flickable.StopAtBounds; currentIndex: m.cur; highlightMoveDuration: 1; highlightFollowsCurrentItem: true
             highlight: Rectangle { radius: 12; color: "white"; opacity: .09 }
             delegate: Item { required property int index; readonly property var d: m.ops[index] || ({}); width: l.width; height: 42

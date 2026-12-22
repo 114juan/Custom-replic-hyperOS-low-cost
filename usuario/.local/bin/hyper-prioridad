@@ -1,8 +1,10 @@
 #!/bin/sh
-# Da prioridad y frecuencia al panel y al compositor para que no pierdan cuadros. Lo que abran NO la hereda (-R).
+# Da prioridad y frecuencia al panel y al compositor para que no pierdan cuadros. Lo que abran NO la hereda (chrt -R).
 sleep "${1:-0}"
 for p in $(pgrep -u "$(id -u)" -x picom) $(pgrep -u "$(id -u)" -x quickshell) $(pgrep -u "$(id -u)" -x hyper-ventanas); do
   for t in /proc/"$p"/task/*; do renice -n -8 -p "${t##*/}"; done
-  uclampset -a -R -m 1024 -p "$p"
+  uclampset -a -m 1024 -p "$p"
+  # sin esta marca Chrome y lo que se abra desde el dock nacian a -8 y le quitaban los cuadros a las animaciones
+  for t in /proc/"$p"/task/*; do chrt -p "${t##*/}" | grep -q 'SCHED_OTHER$' && chrt -R -o -p 0 "${t##*/}"; done
 done >/dev/null 2>&1
 exit 0

@@ -22,6 +22,8 @@ Item {
         carga()
         busca.text = ""; cambio.salta(0); cat = mem.recientes.length ? 0 : 1; rejilla.currentIndex = 0; rejilla.positionViewAtBeginning(); busca.forceActiveFocus()
     }
+    function releva() { hoj.salta(1); lado = -1; cambio.va(1, 0); cam.viaja() }   // venia del portapapeles: misma caja, solo cambia lo de dentro
+    function cede() { hoj.salta(0) }
     function pon(i) { if (i === cat && !filtro) return; lado = i >= cat ? 1 : -1; busca.text = ""; cat = i; rejilla.currentIndex = 0; rejilla.positionViewAtBeginning(); cambio.va(1, 0) }
     function toma(e) { if (!e) return; mem.recientes = [e].concat(mem.recientes.filter(x => x[0] !== e[0])).slice(0, 40); arch.writeAdapter(); elige(e[0]); fuera() }
     readonly property real k: hoj.val; Resorte { id: hoj; meta: v.vivo ? 1 : 0; z: .95; entra: .38; sale: .24 }
@@ -31,11 +33,11 @@ Item {
         id: caja; width: 580; height: 432; radius: 28; color: Tema.tarjeta; border.color: Tema.borde; x: (v.width - width) / 2; y: v.height - height - 96
         opacity: Math.min(1, v.k * 1.5); transformOrigin: Item.Bottom; scale: .9 + .1 * v.k; layer { enabled: v.k !== 1; smooth: true } transform: Translate { y: 26 * (1 - v.k) }
         MouseArea { anchors.fill: parent }
-        Cambio { x: 466; y: 18; cual: 0; onOtro: v.copias() }
+        Cambio { id: cam; x: 466; y: 18; cual: 0; onOtro: v.copias() }
         Rectangle { id: campo; x: 18; y: 18; width: 436; height: 44; radius: 22; color: "#1a1a1b"; border { width: 1; color: busca.text ? Tema.azul : "transparent" }
             Simbolo { x: 15; anchors.verticalCenter: parent.verticalCenter; text: "search"; tam: 20; color: Tema.tenue }
-            Text { visible: !busca.text; x: 46; anchors.verticalCenter: parent.verticalCenter; text: "Buscar emoji"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } }
-            TextInput { id: busca; anchors { fill: parent; leftMargin: 46; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } clip: true
+            Text { visible: !busca.text; x: 49; anchors.verticalCenter: parent.verticalCenter; text: "Buscar emoji"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } }
+            TextInput { id: busca; anchors { fill: parent; leftMargin: 46; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; cursorDelegate: Cursor {} font { family: Tema.letra; pixelSize: 15 } clip: true
                 onTextChanged: { v.filtro = text; rejilla.currentIndex = 0; rejilla.positionViewAtBeginning() }
                 Keys.onPressed: e => {
                     const n = v.lista.length; let i = rejilla.currentIndex

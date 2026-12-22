@@ -1,4 +1,4 @@
 <RCC><qresource prefix="/">
-<file>qml/qmldir</file><file>qml/Tema.qml</file><file>qml/Simbolo.qml</file><file>qml/Curva.qml</file><file>qml/Boton.qml</file><file>qml/Pastilla.qml</file>
+<file>qml/qmldir</file><file>qml/Tema.qml</file><file>qml/Simbolo.qml</file><file>qml/Curva.qml</file><file>qml/Vivo.qml</file><file>qml/Boton.qml</file><file>qml/Pastilla.qml</file>
 <file>qml/Elemento.qml</file><file>qml/Lateral.qml</file><file>qml/Menu.qml</file><file>qml/Hoja.qml</file><file>qml/Opciones.qml</file><file>qml/Previa.qml</file><file>qml/Foto.qml</file><file>qml/Visor.qml</file><file>qml/Ventana.qml</file>
 </qresource></RCC>

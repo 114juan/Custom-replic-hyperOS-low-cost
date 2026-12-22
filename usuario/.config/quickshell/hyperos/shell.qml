@@ -3,6 +3,7 @@
 //@ pragma IconTheme HyperOS
 //@ pragma Env QSG_RENDER_LOOP=threaded
 import Quickshell
+import Quickshell.Services.UPower
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
@@ -26,6 +27,10 @@ ShellRoot {
         else if (o === "control") alterna("control")
         else if (o === "avisos") alterna("avisos")
         else if (o === "energia") alterna("energia")
+        else if (o === "mayus1" || o === "mayus0") isla.mayus(o === "mayus1")
+        else if (o === "cascos1" || o === "cascos0") isla.cascos(o === "cascos1")
+        else if (o === "wifi1" || o === "wifi0") isla.wifi(o === "wifi1" ? "Red de prueba" : "")   // para probar sin tocar la red
+        else if (o === "cargador1" || o === "cargador0") isla.carga(o === "cargador1", UPower.displayDevice.percentage)   // para probar sin enchufar
         else if (o === "emojis") alterna("emojis")
         else if (o === "copias") alterna("copias")
         else if (o === "captura") captura()
@@ -74,7 +79,7 @@ ShellRoot {
     // una sola ventana para todo: pide la foto de la pantalla, la pone encima y anima desde ahi
     property int foto: 0; property string espera: ""; property int finRapido: -1
     onAbiertoChanged: {
-        if (abierto) { if (!esc.fuera) { esc.cambia(abierto) } else { espera = abierto; alt.write("foto\n"); sinFoto.restart() } }
+        if (abierto) { if (!esc.fuera) { const de = esc.vivo ? esc.modo : ""; esc.cambia(abierto); if (de === "emojis" && abierto === "copias") { cop.releva(); emo.cede() } else if (de === "copias" && abierto === "emojis") { emo.releva(); cop.cede() } } else { espera = abierto; alt.write("foto\n"); sinFoto.restart() } }
         else { espera = ""; if (["cajon", "control", "energia", "avisos", "emojis", "recorte", "copias", "menu"].includes(esc.modo)) esc.cierra(["emojis", "recorte", "copias"].includes(esc.modo) ? 260 : esc.modo === "menu" ? 200 : 0) }
     }
     function llegaFoto(k) { foto = k; if (espera) { const m = espera; espera = ""; sinFoto.stop(); esc.prepara(k, m) } }
@@ -189,6 +194,13 @@ ShellRoot {
         Lanzador { id: lan; dir: esc.dir; activa: esc.modo === "abre"; onTermina: ms => esc.cierra(ms); onPide: o => alt.write(o + "\n") }
     }
     Miniatura { id: mini }
+    Isla { id: isla }
+    // el primer valor de UPower al arrancar no es un cambio
+    property bool enchufable: false; Timer { interval: 8000; running: true; onTriggered: raiz.enchufable = true }
+    Connections { target: UPower; function onOnBatteryChanged() { if (raiz.enchufable && UPower.displayDevice.isLaptopBattery) isla.carga(!UPower.onBattery, UPower.displayDevice.percentage) } }
+    // un corte de menos de 3 s no se cuenta; con el centro de control abierto ya lo dice su ficha
+    readonly property string redDe: con.red && con.red.name ? con.red.name : ""; property string redVista: ""; onRedDeChanged: calmaRed.restart()
+    Timer { id: calmaRed; interval: raiz.redDe ? 700 : 3000; onTriggered: { if (raiz.redDe === raiz.redVista) return; raiz.redVista = raiz.redDe; if (raiz.enchufable && raiz.abierto !== "control") isla.wifi(raiz.redDe) } }
     Osd { id: osd; silencio: con.dnd; onActivaChanged: if (activa && tipo === "vol") con.mira(); onCambia: (t, x) => t === "vol" ? raiz.vol(x) : raiz.brillo(x)
         onCalla: { if (raiz.audio) { raiz.audio.muted = !raiz.audio.muted; mudo = raiz.audio.muted } } onSilencia: con.silencia(); onMas: raiz.abierto = "control" }
 }

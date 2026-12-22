@@ -6,7 +6,7 @@ Item { id: f
     property string titulo; property string sub; property string valor; property string clave     // clave: para el buscador
     property string glifo; property string cuadro; property string app                                // icono suelto, en cuadro de color o de aplicacion
     property bool flecha: false; property bool doble: false; property bool activa: true; property bool toque: flecha || doble; property bool lista: false; property bool enlace: false; property bool rojo: false; property bool azul: false; property bool fija: false
-    property color tono: "#b9b9bb"; property color tinte: azul ? "white" : enlace ? Tema.enlace : rojo ? "#ff5a50" : Tema.texto; property int lineas: 2; property int mas: 0; property alias derecha: der.data; property alias globo: chapa.text
+    property color tono: "#b9b9bb"; property color tinte: azul ? "white" : enlace ? Tema.enlace : rojo ? "#ff5a50" : Tema.texto; property int lineas: 2; property int mas: 0; property alias derecha: der.data; property Component dibujo: null; property alias globo: chapa.text
     signal toca()
     readonly property bool primera: y < 1; readonly property bool ultima: parent ? y + height > parent.height - 1 : true
     property real ra: lista ? 0 : primera ? Tema.radio : 0; property real rb: lista ? 0 : ultima ? Tema.radio : 0
@@ -20,7 +20,7 @@ Item { id: f
     function resalta() { brillo.restart() }
     SequentialAnimation { id: brillo; Curva { target: luz; property: "opacity"; to: .5; dura: 260 } PauseAnimation { duration: 420 } Curva { target: luz; property: "opacity"; to: 0; dura: 900 } }
     Rectangle { anchors.fill: parent; anchors.margins: 1; topLeftRadius: f.ra; topRightRadius: f.ra; bottomLeftRadius: f.rb; bottomRightRadius: f.rb; color: "transparent"; border { width: 2; color: f.azul ? "white" : Tema.desliza } visible: f.activeFocus && Tema.teclado }
-    Loader { active: f.glifo !== "" || f.cuadro !== "" || f.app !== ""; anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: -f.mas / 2 } x: 14; sourceComponent: f.app ? deApp : f.cuadro ? enCuadro : suelto }
+    Loader { active: f.glifo !== "" || f.cuadro !== "" || f.app !== ""; anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: -f.mas / 2 } x: 14; sourceComponent: f.dibujo ? f.dibujo : f.app ? deApp : f.cuadro ? enCuadro : suelto }
     // las ondas del Wi-Fi que faltan se ven tenues, como en la tableta
     Component { id: suelto; Simbolo { width: 22; x: -1; text: f.glifo; tam: 21; lleno: true; color: f.azul ? "white" : f.enlace ? Tema.enlace : f.tono; Simbolo { visible: f.glifo.startsWith("wifi_"); width: 22; text: "wifi"; tam: 21; lleno: true; color: f.azul ? "white" : "#b9b9bb"; opacity: .3 } } }
     Component { id: enCuadro; Cuadro { glifo: f.glifo; color: f.cuadro } }

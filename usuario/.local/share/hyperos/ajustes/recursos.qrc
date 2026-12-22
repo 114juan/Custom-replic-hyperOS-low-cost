@@ -25,6 +25,10 @@
 <file>qml/Resorte.qml</file>
 <file>qml/Rollo.qml</file>
 <file>qml/Simbolo.qml</file>
+<file>qml/Sol.qml</file>
+<file>qml/Altavoz.qml</file>
+<file>qml/sol.frag.qsb</file>
+<file>qml/altavoz.frag.qsb</file>
 <file>qml/Tarjeta.qml</file>
 <file>qml/Tema.qml</file>
 <file>qml/Ventana.qml</file>

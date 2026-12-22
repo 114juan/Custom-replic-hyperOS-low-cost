@@ -112,7 +112,7 @@ Item {
     Rectangle {
         id: caja; anchors { bottom: parent.bottom; bottomMargin: 26; horizontalCenter: parent.horizontalCenter } transform: Translate { x: v.golpe } width: 540; height: 50; radius: 25; color: "#1e1e1e"; border.color: v.mal ? Tema.rojo : busca.text ? Tema.azul : Tema.borde; Behavior on border.color { ColorAnimation { duration: 160 } }
         Simbolo { anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter } text: v.ordenes ? "terminal" : "search"; color: Tema.tenue; tam: 21 }
-        TextInput { id: busca; anchors { fill: parent; leftMargin: 50; rightMargin: 20 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; font { family: Tema.letra; pixelSize: 16 } clip: true; focus: true
+        TextInput { id: busca; anchors { fill: parent; leftMargin: 50; rightMargin: 20 } verticalAlignment: TextInput.AlignVCenter; color: Tema.texto; cursorDelegate: Cursor {} font { family: Tema.letra; pixelSize: 16 } clip: true; focus: true
             onTextChanged: { v.filtro = text; rejilla.currentIndex = 0 }
             Keys.onPressed: e => {
                 const n = v.lista.length; let i = rejilla.currentIndex
@@ -124,7 +124,7 @@ Item {
                 else if (e.key === Qt.Key_Tab) { v.pon((v.cat + 1) % v.cats.length); i = 0 }
                 else return
                 rejilla.currentIndex = Math.max(0, Math.min(n - 1, i)); e.accepted = true } }
-        Text { visible: !busca.text; anchors { left: parent.left; leftMargin: 50; verticalCenter: parent.verticalCenter } text: v.ordenes ? "Escribe una aplicación, una orden, una carpeta o una web" : "Buscar aplicaciones y ajustes"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 16 } }
+        Text { visible: !busca.text; anchors { left: parent.left; leftMargin: 53; verticalCenter: parent.verticalCenter } text: v.ordenes ? "Escribe una aplicación, una orden, una carpeta o una web" : "Buscar aplicaciones y ajustes"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 16 } }
     }
     }
 }

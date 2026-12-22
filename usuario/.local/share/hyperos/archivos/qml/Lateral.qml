@@ -10,12 +10,15 @@ Item { id: l
     component Fila: Item { id: f; property string nombre; property string glifo; property string color_; property int n; property bool puesta: l.actual === n; property bool sueltaAqui: false; property string expulsaId: ""; property bool apagado: false; signal toca()
         width: parent ? parent.width : 0; height: 41
         Rectangle { anchors { fill: parent; leftMargin: 10; rightMargin: 10; topMargin: 1; bottomMargin: 1 } radius: 13; color: f.sueltaAqui && za.containsDrag ? Tema.azul : "white"; opacity: f.sueltaAqui && za.containsDrag ? .5 : m.pressed ? .1 : m.containsMouse && !f.puesta ? .05 : 0; Behavior on opacity { Curva { dura: 180 } } }
-        Image { visible: f.color_ !== ""; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 25; height: 25; sourceSize: Qt.size(25, 25); source: f.color_ ? "image://ico/cuadro." + f.color_.slice(1) + "." + f.glifo : ""; opacity: f.apagado ? .45 : 1 }
-        Simbolo { visible: f.color_ === ""; x: 20; width: 25; anchors.verticalCenter: parent.verticalCenter; text: f.glifo; tam: 25; lleno: f.glifo === "schedule"; color: "#dcdcdc" }
+        Image { visible: f.color_ !== ""; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 25; height: 25; sourceSize: Qt.size(25, 25); source: f.color_ ? "image://ico/cuadro." + f.color_.slice(1) + "." + f.glifo : ""; opacity: f.apagado ? .45 : 1; scale: f.n === l.gn ? 1 + .2 * l.gg : f.sueltaAqui && za.containsDrag ? 1.12 : 1; Behavior on scale { enabled: f.n !== l.gn; Curva { dura: 200 } } smooth: true }
+        Simbolo { visible: f.color_ === ""; x: 20; width: 25; anchors.verticalCenter: parent.verticalCenter; text: f.glifo; tam: 25; lleno: f.glifo === "schedule"; color: "#dcdcdc"; scale: f.n === l.gn ? 1 + .2 * l.gg : 1 }
         Text { anchors { left: parent.left; leftMargin: 57; right: parent.right; rightMargin: f.expulsaId ? 46 : 16; verticalCenter: parent.verticalCenter } text: f.nombre; color: f.apagado ? Tema.tenue : Tema.texto; elide: Text.ElideRight; font { family: Tema.letra; pixelSize: 15 } }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: f.toca() }
         Boton { visible: f.expulsaId !== ""; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } width: 30; height: 30; tam: 18; icono: "eject"; ayuda: "Expulsar"; onToca: l.expulsa(f.expulsaId, f.nombre) }
         DropArea { id: za; anchors.fill: parent; enabled: f.sueltaAqui; keys: ["text/uri-list"]; onDropped: d => { d.accept(Qt.CopyAction); l.suelta(d.urls, l.rutaDe(f.n)) } } }
+    // la papelera asiente cuando algo cae en ella, y Favoritos cuando se le anade algo
+    property int gn: -1; property real gg: 0; FrameAnimation { id: asi; property real t: 0; running: false; onTriggered: { t += Math.max(1, Math.min(2, Math.round(frameTime * 60))) / 60 / Tema.lento; if (t >= .5) { l.gg = 0; l.gn = -1; running = false } else l.gg = Math.pow(Math.sin(Math.PI * Math.pow(t / .5, .7)), 2) } }
+    function asiente(modo) { for (let i = 0; i < lug.length; i++) if (lug[i].modo === modo) { gn = i; asi.t = 0; asi.running = true; return } }
     function rutaDe(i) { return i >= 100 ? dis[i - 100].ruta : lug[i].modo === "papelera" ? "papelera:" : lug[i].ruta }
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.linea }
     Item { id: cab; width: parent.width; height: 56

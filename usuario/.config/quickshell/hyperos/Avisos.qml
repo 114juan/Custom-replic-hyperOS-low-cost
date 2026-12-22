@@ -29,7 +29,7 @@ Item {
             const m = {}, g = []
             for (const n of f) {
                 const k = n.app_id || n.app_name || "sistema"
-                if (!m[k]) { const d = DesktopEntries.heuristicLookup(k) || DesktopEntries.applications.values.find(e => [k.toLowerCase(), (n.app_name || k).toLowerCase()].includes(e.name.toLowerCase())) || null; m[k] = { id: k, de: d ? d.id : "", app: d ? d.name : n.app_name === "notify-send" ? "Sistema" : n.app_name || k, icono: d ? d.icon : (n.icon_id || "").startsWith("/") ? "" : n.icon_id || "", foto: (n.icon_id || "").startsWith("/") ? "file://" + n.icon_id : "", filas: [] }; g.push(m[k]) }
+                if (!m[k]) { const d = DesktopEntries.heuristicLookup(k) || DesktopEntries.applications.values.find(e => [k.toLowerCase(), (n.app_name || k).toLowerCase()].includes(e.name.toLowerCase())) || null; m[k] = { id: k, de: d ? d.id : "", app: d ? d.name : (n.app_name || k) === "notify-send" ? "Sistema" : n.app_name || k, icono: d ? d.icon : (n.icon_id || "").startsWith("/") ? "" : n.icon_id || "", foto: (n.icon_id || "").startsWith("/") ? "file://" + n.icon_id : "", filas: [] }; g.push(m[k]) }
                 m[k].filas.push({ id: n.id, nuevo: !n.leido, t: n.t > 1e14 ? n.t / 1e6 : n.t > 1e11 ? n.t / 1e3 : n.t, titulo: a.plano(n.summary), texto: a.plano(n.body).replace(/\s*\n\s*/g, "\n") })
             }
             if (JSON.stringify(g) !== JSON.stringify(a.grupos)) a.grupos = g } }
@@ -44,7 +44,7 @@ Item {
     property var cola: []
     function borra(g) { if (!g || yendo || limpia) return; yendo = g.id; cola = llama("Delete", "[" + g.filas.map(x => "'" + x.id.replace(/[^\w-]/g, "") + "'").join(",") + "]"); pausa.interval = 230; pausa.restart() }
     function borraTodo() { if (!grupos.length || yendo || limpia) return; limpia = true; cola = llama("Clear"); pausa.interval = 260 + Math.min(6, grupos.length) * 40; pausa.restart() }
-    Timer { id: pausa; onTriggered: { quita.command = a.cola; quita.running = true } }
+    Timer { id: pausa; onTriggered: { a.grupos = a.limpia ? [] : a.grupos.filter(g => g.id !== a.yendo); quita.command = a.cola; quita.running = true } }
     function despliega(g) { const o = Object.assign({}, abiertos); o[g.id] = !o[g.id]; abiertos = o }
     function va(g) { if (g) a.ventana(g.id, g.app) }
     Item { id: teclas; focus: true; Keys.onPressed: e => {
@@ -74,11 +74,13 @@ Item {
     component Turno: Item { id: tu; property int fila: 0; readonly property real k: tk.val; Resorte { id: tk; meta: a.vivo ? 1 : 0; retraso: 170 + Tema.turno(tu.fila); entra: .46; sale: .22 } opacity: k; transform: Translate { y: -14 * (1 - tu.k) } }
     Turno { x: a.px; y: 76; width: 614; height: 24
         Text { x: 2; text: Qt.locale("es_CO").toString(reloj.date, "ddd, d 'de' MMM"); color: Tema.texto; font { family: Tema.letra; pixelSize: 15 } }
-        Simbolo { anchors.right: parent.right; anchors.rightMargin: 8; text: "notification_settings"; tam: 22; lleno: false; color: "#c8c8ca"; Hunde { id: hc; zona: mc; a: .86 } scale: hc.val; layer { enabled: hc.val !== 1; smooth: true }
-            MouseArea { id: mc; anchors { fill: parent; margins: -8 } onClicked: { a.fuera(); a.ajustes() } } } }
-    Turno { fila: 2; visible: a.grupos.length === 0; x: a.px; y: 330; width: 614; height: 100
-        Simbolo { anchors.horizontalCenter: parent.horizontalCenter; text: "notifications"; tam: 44; color: "#5a5a5e" }
-        Text { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 58 } text: "Sin notificaciones"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } } }
+        Simbolo { anchors.right: parent.right; anchors.rightMargin: 8; text: "notification_settings"; tam: 22; lleno: false; color: mc.containsMouse ? Tema.texto : "#c8c8ca"; Behavior on color { ColorAnimation { duration: 160 } } Hunde { id: hc; zona: mc; a: .86 } scale: hc.val; layer { enabled: hc.val !== 1; smooth: true }
+            MouseArea { id: mc; hoverEnabled: true; anchors { fill: parent; margins: -8 } onClicked: { a.fuera(); a.ajustes() } } } }
+    Suave { id: vac; meta: a.grupos.length ? 0 : 1; dur: .42; durBaja: .2; vale: a.vivo; onLlego: if (val === 1) camp.haz() }   // al quedarse vacia, la campana se mece una vez
+    Turno { fila: 2; visible: vac.val > 0; x: a.px; y: 330 + 10 * (1 - vac.val); width: 614; height: 100
+        Item { anchors.fill: parent; opacity: vac.val
+            Vivo { id: camp; anchors.horizontalCenter: parent.horizontalCenter; icono: "notifications"; gesto: "campana"; tam: 44; color: "#5a5a5e" }
+            Text { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 58 } text: "Sin notificaciones"; color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } } } }
     ListView {
         id: lista; x: a.px; y: 116; width: 614; height: a.height - 116; spacing: 9; cacheBuffer: 900; bottomMargin: 40; clip: true; boundsBehavior: Flickable.DragOverBounds
         model: Modelo { lista: a.grupos }
@@ -91,9 +93,14 @@ Item {
             readonly property bool varias: modelData.filas.length > 1; readonly property bool abierto: a.abiertos[modelData.id] === true
             readonly property real k: gk.val; Resorte { id: gk; meta: a.vivo ? 1 : 0; retraso: 170 + Tema.turno(g.index + (a.media ? 2 : 1)); entra: .46; sale: .22 }
             readonly property real ido: gi.val; Resorte { id: gi; meta: a.yendo === modelData.id || a.limpia ? 1 : 0; z: 1; entra: .24; retraso: a.limpia ? Tema.turno(g.index) * .7 : 0 }
-            property real llega: 1; width: 614; height: cont.height + 30; opacity: k * (1 - ido) * llega
+            property real llega: 1; width: 614; height: cont.height + 30; opacity: k * (1 - ido) * llega * (1 - .6 * Math.min(1, Math.abs(tira.val) / 380))
+            // arrastrar hacia un lado la quita, como en la tablet; si no se llega (o no se lanza), vuelve a su sitio
+            property int lado: 1; Suave { id: tira; dur: .34 }
+            DragHandler { id: dr; target: null; yAxis.enabled: false; dragThreshold: 9; grabPermissions: PointerHandler.CanTakeOverFromAnything
+                onActiveTranslationChanged: if (active) { const x = activeTranslation.x; g.lado = x < 0 ? -1 : 1; tira.salta(x); tira.vel = centroid.velocity.x }
+                onActiveChanged: { if (active) return; const v = tira.vel, x = tira.val; if (Math.abs(x) > 6 && Math.abs(x + v * .16) > 210 && (x + v * .16) * x > 0 && !a.yendo && !a.limpia) a.borra(g.modelData); else { tira.meta = 0; tira.vel = v * .4; tira.arranca() } } }
             Behavior on height { id: crece; enabled: a.vivo; Curva { id: ch; duration: 400 } }
-            transform: Translate { x: 180 * g.ido; y: -14 * (1 - g.k) }
+            transform: Translate { x: tira.val + g.lado * 180 * g.ido; y: -14 * (1 - g.k) }
             Rectangle {
                 id: caja; width: parent.width; height: parent.height; radius: 24; clip: ch.running; Hunde { id: ha; zona: zona; a: .98 } scale: ha.val; layer { enabled: ha.val !== 1; smooth: true } color: a.sel === g.index ? "#2a2a2c" : zona.containsMouse ? "#1f1f21" : "#171717"; Behavior on color { ColorAnimation { duration: 160 } }
                 MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: e => e.button === Qt.MiddleButton ? a.borra(g.modelData) : a.va(g.modelData) }
@@ -110,12 +117,12 @@ Item {
                             Text { visible: text !== ""; width: g.abierto ? fl.width : fl.width - 7 - Math.min(fl.width * .6, fl.children[0].implicitWidth); wrapMode: g.abierto ? Text.Wrap : Text.NoWrap; maximumLineCount: g.abierto ? 6 : 1; elide: Text.ElideRight; color: "#c4c4c8"; textFormat: Text.PlainText; font { family: Tema.letra; pixelSize: 15 } text: g.abierto ? parent.modelData.texto : parent.modelData.texto.replace(/\n/g, " ") } } }
                 }
                 Rectangle { anchors { right: parent.right; rightMargin: 16 } y: 17; width: 26; height: 26; radius: 13; color: "#333336"; Hunde { id: hf; zona: mf; a: .84 } scale: hf.val; layer { enabled: hf.val !== 1; smooth: true }
-                    Simbolo { anchors.centerIn: parent; text: "keyboard_arrow_down"; tam: 20; rotation: g.abierto ? 180 : 0; Behavior on rotation { Curva { duration: 400 } } }
+                    Simbolo { anchors.centerIn: parent; text: "keyboard_arrow_down"; tam: 20; rotation: g.abierto ? 180 : 0; Behavior on rotation { Curva { duration: 400 } } layer { enabled: rotation > 0; smooth: true } }
                     MouseArea { id: mf; anchors { fill: parent; margins: -6 } onClicked: a.despliega(g.modelData) } }
             }
         }
     }
-    Turno { fila: 4; visible: a.grupos.length > 0; x: a.px + 614 + 150; y: a.height / 2 - 24; width: 48; height: 48
-        Rectangle { anchors.fill: parent; radius: 24; Hunde { id: hx; zona: bt; a: .9 } scale: hx.val; layer { enabled: hx.val !== 1; smooth: true } color: bt.containsMouse ? "#3c3c40" : "#2e2e31"; Behavior on color { ColorAnimation { duration: 160 } } Simbolo { anchors.centerIn: parent; text: "close"; tam: 24 }
-            MouseArea { id: bt; anchors.fill: parent; hoverEnabled: true; onClicked: a.borraTodo() } } }
+    Turno { fila: 4; visible: vac.val < 1; x: a.px + 614 + 150; y: a.height / 2 - 24; width: 48; height: 48
+        Rectangle { anchors.fill: parent; radius: 24; opacity: 1 - vac.val; Hunde { id: hx; zona: bt; a: .9 } scale: hx.val * (1 - .2 * vac.val); layer { enabled: hx.val !== 1 || vac.running; smooth: true } color: bt.containsMouse ? "#3c3c40" : "#2e2e31"; Behavior on color { ColorAnimation { duration: 160 } } Vivo { id: equis; anchors.centerIn: parent; icono: "close"; gesto: "gira"; durada: .42; tam: 24 }
+            MouseArea { id: bt; anchors.fill: parent; hoverEnabled: true; onClicked: { equis.haz(); a.borraTodo() } } } }
 }

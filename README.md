@@ -12,6 +12,10 @@ Está pensado y medido en un **HP Stream 14** (Celeron N4000 de 2 núcleos sin A
 |---|---|
 | Panel, dock, cajón, centro de control, avisos y Alt+Tab | `usuario/.config/quickshell/hyperos` |
 | Animaciones de ventanas (minimizar hacia el icono) | `usuario/.config/picom`, `usuario/setup/minimizar.py` |
+| Inicio de sesión propio, como el bloqueo de la tablet (Qt 6 + LightDM) | `usuario/.local/share/hyperos/entrada` |
+| Pantalla de bloqueo a juego | `usuario/.local/share/hyperos/hyper-reloj.c`, `usuario/.config/gtk-3.0/gtk.css` |
+| Iconos nítidos en pantallas de poca resolución | `usuario/.local/share/hyperos/iconos.py`, `iconos-comunes.py`, `franjas.c` |
+| Parche de picom: no dibuja lo tapado | `usuario/.local/share/hyperos/picom` |
 | Ajustes y gestor de archivos propios (Qt 6) | `usuario/.local/share/hyperos/ajustes` y `archivos` |
 | Scroll con el teclado, avisos de agentes, avisos de batería | `usuario/setup/teclas-raton.c`, `usuario/.local/bin` |
 | Batería, potencia, touchpad y memoria | `sistema/`, `usuario/setup/bateria`, `usuario/setup/potencia` |
@@ -29,7 +33,7 @@ sudo ./instalar.sh --sistema   # sistema; no activa ningún servicio
 ```
 
 - **Paquetes:** `paquetes.txt` y `paquetes-aur.txt` son la lista completa del equipo de origen, no el mínimo necesario. El instalador no instala paquetes. Lo esencial es `quickshell picom qt6-shadertools papirus-icon-theme adw-gtk-theme ttf-material-symbols-variable xfce4-genmon-plugin xfce4-docklike-plugin rofi rofi-emoji maim xdotool gcc pkgconf`.
-- **Programas en Qt:** se compilan aparte con `compilar.sh`, en las carpetas `ajustes` y `archivos` de `~/.local/share/hyperos`. Tardan varios minutos.
+- **Programas en Qt:** se compilan aparte con `compilar.sh`, en las carpetas `ajustes`, `archivos` y `entrada` de `~/.local/share/hyperos`. Tardan varios minutos.
 - **XFCE:** cierra la sesión y, desde una consola, copia los `.xml` de `xfce/` a `~/.config/xfce4/xfconf/xfce-perchannel-xml/` y `xfce/panel/` a `~/.config/xfce4/panel/`. Cambia antes `@HOME@` por tu carpeta personal.
 - **Letra:** descarga MiSans Latin desde la web de Xiaomi. Sin ella se usa otra letra del sistema.
 - **Iconos:** se generan en tu equipo con `iconos.py` e `iconos-comunes.py`, a partir de Papirus y de tus programas.

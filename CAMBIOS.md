@@ -15,7 +15,7 @@ Punto de partida: EndeavourOS con XFCE recién instalado, diciembre de 2026. Los
 | Cambio | Por qué | Deshacer |
 |---|---|---|
 | **zram** · `/etc/systemd/zram-generator.conf` | Memoria comprimida de hasta 4 GB. | Borrar el archivo y reiniciar |
-| **Memoria y disco** · `/etc/sysctl.d/99-hyperos-fluidez.conf` | Usa pronto la memoria comprimida y escribe en tandas pequeñas para evitar tirones. | Borrar el archivo y reiniciar |
+| **Memoria y disco** · `/etc/sysctl.d/99-hyperos-fluidez.conf` | Usa pronto la memoria comprimida y escribe en tandas pequeñas para evitar tirones; el núcleo deja de reordenar la memoria por su cuenta (lo hace solo si alguien lo necesita). | Borrar el archivo y reiniciar |
 | **Gráfica y memoria** · `/etc/tmpfiles.d/hyperos-fluidez.conf` | Mínimo de 350 MHz en la gráfica al trabajar; protege lo usado en el último segundo. | Borrar el archivo y reiniciar |
 | **Prioridad del panel** · `/etc/security/limits.d/90-hyperos.conf` | Permite dar prioridad al panel y al compositor. | Borrar el archivo y volver a entrar |
 | **Preferencia para Chrome** · `agentes-suave.service` y `agentes.slice` (de usuario) | Aparta lo pesado que lanzan los agentes de IA a un grupo con peso mínimo. Con dos tareas a tope, los cuadros perdidos en Chrome bajan del 45 al 17 %. `nice` no basta: Chrome está en otro grupo de systemd y solo cuenta el peso del grupo. | `systemctl --user disable --now agentes-suave` |

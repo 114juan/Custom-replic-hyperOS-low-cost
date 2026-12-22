@@ -44,6 +44,17 @@ Item {
     // ---- bateria
     readonly property var pila: UPower.displayDevice; readonly property bool conPila: finge > 0 || UPower.onBattery && !!pila && pila.isLaptopBattery;   // solo cuando se esta gastando: enchufado no se muestra (lo pidio la persona)
     readonly property real finge: parseFloat(Quickshell.env("HYPER_PILA") || "0") / 100; readonly property real carga: finge ? finge : pila ? pila.percentage : 1; readonly property bool enchufada: !finge && !UPower.onBattery
+    // ---- de que archivo sale cada icono
+    readonly property string tema: "file://" + Quickshell.env("HOME") + "/.local/share/icons/HyperOS/"
+    function dibujos(n) { n = String(n).split("/").pop().replace(/\.(png|svg|xpm)$/, ""); return [tema + "grande/simbolicos-apps/" + n + "-symbolic.svg", tema + "64x64/apps/" + n + ".png"] }
+    function deBandeja(s) {
+        s = String(s); const m = /^image:\/\/icon\/([^?]*)(?:\?path=(.*))?$/.exec(s); if (!m) return [s]   // la imagen la manda el propio programa
+        const n = decodeURIComponent(m[1]), r = [], h = "file:///usr/share/icons/"; if (n.startsWith("/")) return ["file://" + n]
+        if (m[2]) for (const x of [".svg", ".png"]) r.push("file://" + decodeURIComponent(m[2]) + "/" + n + x)
+        for (const c of ["Papirus-Dark/22x22/panel/", "Papirus-Dark/16x16/panel/"]) r.push(h + c + n + ".svg")
+        r.push(tema + "32x32/apps/" + n + ".png"); for (const c of ["scalable/apps/" + n + ".svg", "48x48/apps/" + n + ".png", "32x32/apps/" + n + ".png", "22x22/apps/" + n + ".png"]) r.push(h + "hicolor/" + c)
+        r.push(tema + "32x32/apps/application-x-executable.png"); return r
+    }
     // ---- programas que viven en la bandeja (los que ya tienen sitio propio aqui no se repiten)
     readonly property var bandeja: SystemTray.items.values.filter(i => i.status !== Status.Passive && !/clipman|nm-applet|blueman|network|firewall/i.test(i.id + " " + i.title))
     // ---- apps con avisos sin leer

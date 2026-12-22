@@ -1,6 +1,5 @@
 // La barra de estado como la de la tablet: hora, lo que suena (o la fecha), avisos, los tres puntos de la ventana y el estado del equipo
 import Quickshell
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Shapes
 Item {
@@ -22,9 +21,8 @@ Item {
     Row { id: avs; x: pm.val < .02 ? fecha.x + fecha.width + 9 : fecha.x + fecha.width + 9 + (v.pastillaX + 82 + 9 - fecha.x - fecha.width - 9) * pm.val; anchors.verticalCenter: parent.verticalCenter; spacing: 7
         Item { width: 15; height: 15; visible: v.e.avisan.length > 0
             // su dibujo de un solo color si el tema lo tiene; si no, se saca del icono quitandole la placa
-            readonly property string simple: v.e.avisan.length ? Quickshell.iconPath(v.e.avisan[0].icon + "-symbolic", true) : ""
-            Image { id: ia; visible: false; width: 15; height: 15; sourceSize: Qt.size(60, 60); mipmap: true; source: parent.simple || (v.e.avisan.length ? Quickshell.iconPath(v.e.avisan[0].icon, true) : "") }
-            ShaderEffect { anchors.fill: parent; visible: ia.status === Image.Ready; property var src: ia; property color tinta: v.tinta; property real placa: parent.simple ? 0 : 1; fragmentShader: "glifo.frag.qsb" } }
+            Rutas { id: ia; visible: false; width: 15; height: 15; sourceSize: Qt.size(60, 60); rutas: v.e.avisan.length ? v.e.dibujos(v.e.avisan[0].icon) : [] }
+            ShaderEffect { anchors.fill: parent; visible: ia.hay; property var src: ia; property color tinta: v.tinta; property real placa: ia.van === 0 ? 0 : 1; fragmentShader: "glifo.frag.qsb" } }
         Row { visible: v.e.avisan.length > 1; anchors.verticalCenter: parent.verticalCenter; spacing: 2.5; Repeater { model: 3; Rectangle { width: 2.5; height: 2.5; radius: 1.25; antialiasing: true; color: v.tinta } } } }
     Toca { que: "hora"; x: 0; width: pm.val > .5 ? v.pastillaX - 3 : avs.x }
     Toca { id: zp; que: "media"; enabled: v.e.pastilla; x: v.pastillaX - 3; width: 88 }
@@ -35,7 +33,8 @@ Item {
     Toca { id: zc; que: "puntos"; enabled: v.e.hayVentana; width: 84; anchors.horizontalCenter: parent.horizontalCenter }
     // ---- derecha
     Row { id: der; anchors { right: parent.right; rightMargin: v.margen; verticalCenter: parent.verticalCenter } spacing: 5
-        Repeater { model: v.e.bandeja; Item { id: it; required property var modelData; width: 17; height: v.height; anchors.verticalCenter: parent.verticalCenter; IconImage { anchors.centerIn: parent; implicitSize: 15; source: it.modelData.icon; mipmap: true }
+        Repeater { model: v.e.bandeja; Item { id: it; required property var modelData; width: 17; height: v.height; anchors.verticalCenter: parent.verticalCenter; Rutas { id: ib; anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(64, 64); rutas: v.e.deBandeja(it.modelData.icon); visible: !it.liso; }
+            readonly property bool liso: String(ib.source).includes("/panel/"); ShaderEffect { anchors.fill: ib; visible: it.liso && ib.hay; property var src: ib; property color tinta: v.tinta; property real placa: 0; fragmentShader: "glifo.frag.qsb" }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: m => { const q = it.mapToItem(null, 0, 0); if (m.button === Qt.MiddleButton) it.modelData.secondaryActivate(); else v.bandeja(it.modelData, q.x, m.button === Qt.RightButton || it.modelData.onlyMenu) } } } }
         Vivo { visible: v.e.azul; anchors.verticalCenter: parent.verticalCenter; icono: v.e.azulCon ? "bluetooth_connected" : "bluetooth"; gesto: "late"; tam: 17; color: v.tinta }
         Vivo { visible: v.e.callado; anchors.verticalCenter: parent.verticalCenter; icono: "notifications_off"; gesto: "campana"; tam: 17; color: v.tinta }

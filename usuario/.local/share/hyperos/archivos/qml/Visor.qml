@@ -23,7 +23,7 @@ Window { id: win
     function borra() { if (!d || yendo.running) return; const v = foto(); if (v) yendo.start() }
     SequentialAnimation { id: yendo; NumberAnimation { target: zona; property: "cae"; from: 0; to: 1; duration: 190; easing.type: Easing.InQuad } ScriptAction { script: { const r = win.d.ruta, n = win.cur, l = win.fotos.filter((x, i) => i !== n); Motor.papelera([r]); if (!l.length) { win.close(); return } const ult = n >= l.length, i = ult ? l.length - 1 : n; win.fan = { i: ult ? i + 1 : i - 1, d: null }; win.fotos = l; win.cur = i; win.tira = win.pos = ult ? i + 1 : i - 1; zona.cae = 0; ir.to = at.to = i; ir.restart(); at.restart() } } }
     // ---- barras: un toque las quita y la foto ocupa todo
-    property bool barras: true; property real k: barras ? 1 : 0; Behavior on k { Curva { dura: 340 } } readonly property bool plena: visibility === Window.FullScreen
+    property real amp: vista && vista.ampliada ? 1 : 0; Behavior on amp { Curva { dura: 260 } } property bool barras: true; property real k: barras ? 1 : 0; Behavior on k { Curva { dura: 340 } } readonly property bool plena: visibility === Window.FullScreen
     function pantalla() { if (plena) { showNormal(); barras = true } else { showFullScreen(); barras = false } }
     Timer { id: solas; interval: 2600; onTriggered: if (win.plena && !menu.abierto && !mb.containsMouse) win.barras = false }
     function atras() { const v = foto(); if (v && v.ampliada) v.amplia(1, win.width / 2, win.height / 2); else if (plena) pantalla(); else win.close() }
@@ -53,14 +53,14 @@ Window { id: win
             onWheel: w => { const v = win.vista; if (v) v.amplia(v.meta * Math.pow(1.0022, w.angleDelta.y), w.x, w.y) }
             Timer { id: un; interval: 230; onTriggered: { win.barras = !win.barras; solas.stop() } } }
         // ---- arriba
-        Rectangle { width: parent.width; height: 110; opacity: win.k * (win.vista && win.vista.ampliada ? 1 : 0); visible: opacity > .01; gradient: Gradient { GradientStop { position: 0; color: "#b0000000" } GradientStop { position: 1; color: "transparent" } } }
+        Rectangle { width: parent.width; height: 110; opacity: win.k * win.amp; visible: opacity > .01; gradient: Gradient { GradientStop { position: 0; color: "#b0000000" } GradientStop { position: 1; color: "transparent" } } }
         Item { width: parent.width; height: 56; opacity: win.k; visible: win.k > .01; transform: Translate { y: -20 * (1 - win.k) }
             Column { anchors.centerIn: parent; spacing: 1; Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, win.width - 220); text: win.d ? win.d.nombre : ""; elide: Text.ElideMiddle; color: Tema.texto; textFormat: Text.PlainText; font { family: Tema.letra; pixelSize: 16; weight: Font.Medium } }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.d ? win.d.fecha + (win.medidas ? "   |   " + win.medidas : "") + "   |   " + win.d.tam : ""; color: Tema.tenue; textFormat: Text.PlainText; font { family: Tema.letra; pixelSize: 12 } } }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.d ? win.d.fecha + (win.medidas ? "   |   " + win.medidas : "") + "   |   " + win.d.tam : ""; color: Qt.tint(Tema.tenue, Qt.rgba(.86, .86, .87, win.amp)); textFormat: Text.PlainText; font { family: Tema.letra; pixelSize: 12 } } }
             Row { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } Boton { icono: win.plena ? "fullscreen_exit" : "fullscreen"; ayuda: win.plena ? "Salir" : "Pantalla completa"; onToca: win.pantalla() } } }
         // ---- abajo: tira de la carpeta y acciones
         Item { id: ab; width: parent.width; height: 136; y: parent.height - height * win.k; opacity: win.k; visible: win.k > .01; MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; onWheel: w => { at.to = Math.max(0, Math.min(win.fotos.length - 1, (at.running ? at.to : win.tira) - w.angleDelta.y / 40)); at.restart() } }
-            Rectangle { anchors.fill: parent; color: "black"; opacity: .72; visible: !!win.vista && win.vista.ampliada }
+            Rectangle { y: -54; width: parent.width; height: parent.height + 54; opacity: win.amp; visible: win.amp > .01; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: .45; color: "#98000000" } GradientStop { position: 1; color: "#d8000000" } } }
             ListView { id: li; width: parent.width; height: 52; y: 8; orientation: ListView.Horizontal; interactive: false; model: win.fotos.length; cacheBuffer: 200; leftMargin: width / 2; rightMargin: width / 2; function centra() { contentX = originX + win.tira * 54 + 27 - width / 2 }
                 onOriginXChanged: Qt.callLater(centra); onLeftMarginChanged: Qt.callLater(centra); onWidthChanged: centra(); onCountChanged: Qt.callLater(centra); Component.onCompleted: Qt.callLater(centra); Connections { target: win; function onTiraChanged() { li.centra() } }
                 delegate: Item { id: t; required property int index; width: 54; height: 52; readonly property bool es: index === win.cur

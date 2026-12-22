@@ -7,7 +7,10 @@ Item { id: f
     readonly property bool lado: giro % 180 !== 0; readonly property bool lista: grande.status === Image.Ready; readonly property var q: lista ? grande : peq
     // tamano propio (sin girar); hasta tener la grande solo se sabe la proporcion
     readonly property real iw: Math.max(1, q.implicitWidth); readonly property real ih: Math.max(1, q.implicitHeight); readonly property bool chica: lista || Math.max(iw, ih) < 256
-    readonly property real cabe: { const w = lado ? ih : iw, h = lado ? iw : ih, e = Math.min(width / w, Math.max(40, height - arriba - abajo) / h); return chica ? Math.min(1, e) : e }
+    function ajuste(l) { const w = l ? ih : iw, h = l ? iw : ih, e = Math.min(width / w, Math.max(40, height - arriba - abajo) / h); return chica ? Math.min(1, e) : e } readonly property real cabe: ajuste(lado)
+    // al girar, el tamano pasa de una medida a la otra a la vez que el angulo
+    readonly property real medio: { const a = Math.abs(gira) % 180 / 90; return a <= 1 ? a : 2 - a } readonly property real cabeG: ajuste(false) * (1 - medio) + ajuste(true) * medio
+    onGiroChanged: if (meta > 1.01) amplia(1, width / 2, height / 2)
     readonly property real fw: iw * cabe; readonly property real fh: ih * cabe; readonly property bool ampliada: s > 1.01; readonly property real tope: Math.max(4, 3 / Math.max(.05, cabe))
     property real s: 1; property real ox: 0; property real oy: 0; property real s0: 1; property real ox0: 0; property real oy0: 0; property real ax: 0; property real ay: 0; property real meta: 1
     onDChanged: { quieta(); giro = 0 }
@@ -19,7 +22,7 @@ Item { id: f
     onSChanged: if (az.running) { const r = s / s0; cota(ax - (ax - ox0) * r, ay - (ay - oy0) * r) }
     Curva { id: az; target: f; property: "s"; dura: 300 }
     Item { x: f.width / 2 + f.ox; y: f.height / 2 + (f.arriba - f.abajo) / 2 + f.oy; scale: f.s; rotation: f.gira
-        Item { x: -width / 2; y: -height / 2; width: f.fw; height: f.fh
+        Item { x: -width / 2; y: -height / 2; width: f.iw * f.cabeG; height: f.ih * f.cabeG
             Image { id: peq; anchors.fill: parent; asynchronous: true; source: f.d ? "image://mini/" + f.d.mini + "|p" : ""; sourceSize: Qt.size(256, 256); visible: grande.opacity < 1; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
             Image { id: grande; anchors.fill: parent; asynchronous: true; source: f.d ? "image://mini/" + f.d.mini + "|g" : ""; sourceSize: Qt.size(Screen.width, Screen.width); mipmap: true; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } }
             // al ampliar llega la de tamano completo

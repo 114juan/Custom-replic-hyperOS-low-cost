@@ -2,6 +2,7 @@
 #include "entrada.h"
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QImageReader>
 #include <QPainter>
@@ -14,6 +15,7 @@
 #include <QUrl>
 #include <atomic>
 #include <memory>
+#include <mutex>
 
 static void glifo(QPainter &p, const QRectF &r, const QString &n, qreal tam, const QColor &c) { QFont f("Material Symbols Rounded"); f.setPixelSize(int(tam)); f.setVariableAxis("FILL", 1); f.setVariableAxis("wght", 500); f.setHintingPreference(QFont::PreferNoHinting); p.setFont(f); p.setPen(c); p.drawText(r, Qt::AlignCenter, n); }
 static void cremallera(QPainter &p, qreal x, qreal y, qreal u) { p.setPen(Qt::NoPen); p.setBrush(Qt::white); for (int i = 0; i < 4; i++) p.drawRect(QRectF(x + (i % 2 ? 0 : -u), y + i * u, u, u)); QPainterPath q; q.addRoundedRect(QRectF(x - u, y + 4.6 * u, 2 * u, 2.6 * u), u * .4, u * .4); q.addRect(QRectF(x - u * .4, y + 5.9 * u, u * .8, u * .7)); q.setFillRule(Qt::OddEvenFill); p.drawPath(q); }
@@ -35,7 +37,19 @@ QImage pintaIcono(const QString &id, int L) {
     else if (q[0] == "cuadro") { p.setPen(Qt::NoPen); p.setBrush(QColor("#" + q.value(1))); p.drawRoundedRect(QRectF(0, 0, L, L), L * .27, L * .27); if (q.value(2) == "zip") cremallera(p, L * .5, L * .14, L * .1); else glifo(p, QRectF(0, 0, L, L), q.value(2), L * .7, Qt::white); }
     return i;
 }
-QImage Iconos::requestImage(const QString &id, QSize *t, const QSize &p) { const int L = qMax(16, p.width()); const QImage i = pintaIcono(id, L); if (t) *t = i.size(); return i; }
+// ---- iconos de aplicaciones, los mismos que en Ajustes: un indice nombre -> archivo del tema propio, hicolor y pixmaps
+static int nota(const QString &r) { if (r.contains("/scalable/")) return 90; if (r.contains("symbolic")) return 1; static const QHash<QString, int> t{{"48", 60}, {"64", 95}, {"72", 88}, {"96", 98}, {"128", 100}, {"256", 85}, {"192", 86}, {"512", 50}, {"32", 40}, {"24", 20}, {"22", 19}, {"16", 10}}; for (const QString &p : r.split('/')) { const QString n = p.section('x', 0, 0); if (t.contains(n)) return t[n]; } return 30; }
+static QString archivoDe(const QString &n) {
+    static std::once_flag f; static QHash<QString, QPair<int, QString>> h;
+    std::call_once(f, [] { const QString d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/icons"; int peso = 3000; for (const QString &raiz : {d + "/HyperOS", d + "/hicolor", QString("/usr/share/icons/hicolor"), QString("/usr/share/pixmaps")}) { QDirIterator i(raiz, {"*.png", "*.svg", "*.xpm"}, QDir::Files, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks); while (i.hasNext()) { const QString r = i.next(); if (r.contains("/mimetypes/") || r.contains("/actions/") || r.contains("/status/")) continue; const QString b = i.fileInfo().completeBaseName(); const int v = peso + nota(r.mid(raiz.size())); auto it = h.find(b); if (it == h.end() || it->first < v) h[b] = {v, r}; } peso -= 1000; } });
+    if (n.startsWith('/')) return QFile::exists(n) ? n : QString(); QString k = n; if (k.endsWith(".png") || k.endsWith(".svg") || k.endsWith(".xpm")) k.chop(4); return h.value(k).second;
+}
+static QImage iconoApp(const QString &id, int L) {   // GIcon en texto: un nombre, una ruta o «. GThemedIcon a b c»
+    QString f; for (const QString &n : id.startsWith(". GThemedIcon ") ? id.mid(14).split(' ', Qt::SkipEmptyParts) : QStringList{id}) if (!(f = archivoDe(QUrl::fromPercentEncoding(n.toUtf8()))).isEmpty()) break;
+    if (f.isEmpty()) return {}; QImageReader l(f); l.setDecideFormatFromContent(true); const QSize o = l.size(); if (o.isValid()) { if (qint64(o.width()) * o.height() > 200000000) return {}; if (f.endsWith(".svg")) l.setScaledSize(o.scaled(L, L, Qt::KeepAspectRatio)); }
+    const QImage i = l.read(); return i.isNull() || qMax(i.width(), i.height()) == L ? i : i.convertToFormat(QImage::Format_ARGB32_Premultiplied).scaled(L, L, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+QImage Iconos::requestImage(const QString &id, QSize *t, const QSize &p) { const int L = qMax(16, p.width()); const QImage i = id.startsWith("app/") ? iconoApp(QUrl::fromPercentEncoding(id.mid(4).toUtf8()), L) : pintaIcono(id, L); if (t) *t = i.size(); return i; }
 QSize tamImagen(const QString &r) { QImageReader l(r); QSize s = l.size();
     if (!s.isValid()) { QProcess p; p.setStandardErrorFile(QProcess::nullDevice()); p.start("ffprobe", {"-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", "file:" + r}); if (p.waitForFinished(900)) { const auto c = p.readAllStandardOutput().trimmed().split(','); if (c.size() >= 2) return QSize(c[0].toInt(), c[1].toInt()); } else p.kill(); return {}; }
     if (l.transformation() & QImageIOHandler::TransformationRotate90) s.transpose(); return s; }

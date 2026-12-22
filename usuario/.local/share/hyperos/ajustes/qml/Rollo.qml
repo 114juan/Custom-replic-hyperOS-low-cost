@@ -3,11 +3,11 @@ import QtQuick
 import "."
 Flickable {
     id: f
-    property alias muelle: m
+    property alias muelle: m; property int techo: 0   // lo que tapa por arriba una cabecera fija
     readonly property real tope: Math.max(0, contentHeight - height)
     boundsBehavior: Flickable.StopAtBounds; flickDeceleration: 2600; maximumFlickVelocity: 4200; clip: true; interactive: tope > 0
     function lleva(y, suave) { const d = Math.max(0, Math.min(tope, y)); if (suave === false) { m.salta(d); m.meta = d; contentY = d; return } if (!m.running) m.salta(contentY); m.meta = d }
-    function muestra(item) { const p = item.mapToItem(contentItem, 0, 0).y, a = m.running ? m.meta : contentY; if (p < a + 10) lleva(p - 44); else if (p + item.height > a + height - 10) lleva(p + item.height - height + 24) }
+    function muestra(item) { const p = item.mapToItem(contentItem, 0, 0).y, a = m.running ? m.meta : contentY; if (p < a + 10 + techo) lleva(p - 44 - techo); else if (p + item.height > a + height - 10) lleva(p + item.height - height + 24) }
     Resorte { id: m; z: 1; resp: .34; fin: .3; onValChanged: if (running) f.contentY = val }
     onMovementStarted: m.running = false; onTopeChanged: if (contentY > tope) { m.running = false; contentY = tope }
     MouseArea { parent: f; anchors.fill: parent; acceptedButtons: Qt.NoButton; z: 10

@@ -11,7 +11,7 @@ Item { id: d
     Resorte { id: r; meta: d.vivo; z: .9; resp: m.pressed ? .15 : .35; vale: d.visible }
     readonly property real x_: height + (width - height) * Math.max(0, Math.min(1, r.val))
     Rectangle { anchors.fill: parent; radius: height / 2; color: Tema.carril }
-    Rectangle { width: d.x_; height: parent.height; radius: height / 2; color: d.gris ? "#44587b" : Tema.desliza }
+    Rectangle { width: d.x_; height: parent.height; radius: height / 2; color: d.gris ? "#44587b" : Tema.desliza; Behavior on color { ColorAnimation { duration: 220 * Tema.lento } } }
     Rectangle { anchors.verticalCenter: parent.verticalCenter; x: d.x_ - d.height + 3.5; width: 18; height: 18; radius: 9; color: "#f6f7fb"; scale: m.pressed ? 1.1 : 1; Behavior on scale { Curva { dura: 180 } } }
     MouseArea { id: m; anchors.fill: parent; anchors.margins: -5; enabled: d.activo; preventStealing: true; function p(x) { d.pon((x - 5 - d.height / 2) / (d.width - d.height)) }
         onPressed: e => p(e.x); onPositionChanged: e => { if (pressed) p(e.x) } onReleased: { espera.restart(); d.suelta(d.vivo) } onCanceled: espera.restart() }

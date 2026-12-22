@@ -22,7 +22,7 @@ FocusScope { id: l
         Rectangle { visible: f.foco && Tema.teclado; anchors { fill: parent; margins: 1 } topLeftRadius: f.pri ? Tema.radio : 0; topRightRadius: topLeftRadius; bottomLeftRadius: f.ult ? Tema.radio : 0; bottomRightRadius: bottomLeftRadius; color: "transparent"; border { width: 2; color: Tema.desliza } }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onPressed: { Tema.teclado = false; teclas.forceActiveFocus() } onClicked: f.toca() } }
     Item { id: teclas; focus: true }
-    Rollo { id: r; anchors { fill: parent; topMargin: 0 } contentHeight: 150 + (l.buscando ? cr.height : cg.height) + 18
+    Rollo { id: r; techo: 50; anchors { fill: parent; topMargin: 0 } contentHeight: 150 + (l.buscando ? cr.height : cg.height) + 18
         Text { x: 24; y: 50; text: "Ajustes"; color: Tema.texto; font { family: Tema.letra; pixelSize: 29 } opacity: 1 - Math.min(1, r.contentY / 34) }
         Campo { id: campo; x: 17; y: 101; width: parent.width - 33; icono: "search"; pista: "Buscar ajustes"; entrada.activeFocusOnTab: false; onAcepta: l.acepta(); onCambia: { l.cur = 0; r.lleva(0, false) } }
         Column { id: cg; visible: !l.buscando; x: 17; y: 150; width: parent.width - 33; spacing: Tema.hueco

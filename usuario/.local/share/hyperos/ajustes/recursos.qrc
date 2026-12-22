@@ -19,6 +19,7 @@
 <file>qml/Indice.js</file>
 <file>qml/Interruptor.qml</file>
 <file>qml/Lista.qml</file>
+<file>qml/Muda.qml</file>
 <file>qml/Pagina.qml</file>
 <file>qml/PaginaLista.qml</file>
 <file>qml/Redonda.qml</file>

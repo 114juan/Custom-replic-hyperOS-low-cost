@@ -1,0 +1,29 @@
+#!/bin/bash
+# Sube el límite de potencia sostenida del procesador (de fábrica, 6 W) y lo baja solo si se calienta.
+# Con batería se queda en 6 W, para cuidarla. Enchufado: 9 W -> 7,5 W (placa 50 °C o chip 70 °C) -> 6 W (placa 52 °C o chip 75 °C). Sin lectura de sensores: 6 W.
+ALTO=${ALTO:-9000000} MEDIO=${MEDIO:-7500000} FABRICA=6000000
+R=${RAPL:-/sys/class/powercap/intel-rapl:0}; T=${TERMICA:-/sys/class/thermal}; L=$R/constraint_0_power_limit_uw
+CHIP2=${CHIP2:-/usr/local/bin/limite-chip} RED=${RED:-/sys/class/power_supply/ACAD/online}   # CHIP2: el segundo límite, dentro del chip
+if [ "$1" = fabrica ]; then echo $FABRICA > "$L"; "$CHIP2" $((FABRICA / 1000)) > /dev/null; exit; fi
+busca() { local z t; for z in "$T"/thermal_zone*; do read -r t < "$z/type" && [ "$t" = "$1" ] && { echo "$z/temp"; return; }; done; }
+CHIP=$(busca x86_pkg_temp) PLACA=$(busca SEN1) antes='' calma=0 nivel=2 vuelta=0
+[ "$(cat "$R/name")" = package-0 ] || { echo "no encuentro el límite del procesador"; exit 1; }
+while :; do
+  ((vuelta++ % 30 == 0)) && "$CHIP2" $((ALTO / 1000)) > /dev/null   # cada minuto, por si se pierde al suspender
+  red=1; read -r red < "$RED"
+  c='' p=''; [ -n "$CHIP" ] && read -r c < "$CHIP"; [ -n "$PLACA" ] && read -r p < "$PLACA"
+  if ! [[ $c =~ ^[0-9]+$ && $p =~ ^[0-9]+$ ]] || ((c < 5000 || p < 5000)); then quiere=0; c=${c:-0} p=${p:-0}
+  elif ((c >= 75000 || p >= 52000)); then quiere=0
+  elif ((c >= 70000 || p >= 50000)); then quiere=1
+  else quiere=2; fi
+  [ "$red" = 0 ] && quiere=0
+  # baja al momento; sube un escalón solo tras 20 s seguidos con 2 °C de margen
+  if ((quiere < nivel)); then nivel=$quiere calma=0
+  elif ((quiere > nivel)); then
+    if ((nivel == 0 ? (c < 73000 && p < 50000) : (c < 68000 && p < 48000))); then ((++calma >= ${ESPERA:-10})) && nivel=$((nivel + 1)) calma=0; else calma=0; fi
+  else calma=0; fi
+  case $nivel in 2) v=$ALTO;; 1) v=$MEDIO;; *) v=$FABRICA;; esac
+  read -r hay < "$L"; ((hay > v + 50000 || hay < v - 50000)) && echo "$v" > "$L"
+  [ "$v" != "$antes" ] && { echo "límite $((v / 1000)) mW (chip $((c / 1000)) °C, placa $((p / 1000)) °C, $([ "$red" = 0 ] && echo batería || echo enchufado))"; antes=$v; }
+  sleep "${PAUSA:-2}"
+done

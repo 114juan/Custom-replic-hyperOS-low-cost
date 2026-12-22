@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Atajos de teclado (rueda y arroba)
+Exec=systemctl --user restart teclas-raton.service
+NoDisplay=true

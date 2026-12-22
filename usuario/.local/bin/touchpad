@@ -1,0 +1,7 @@
+#!/bin/bash
+# Uso: touchpad on | touchpad off   (vale para el modo normal y el de ratón básico; se mantiene al reiniciar)
+case "${1:-}" in on) v=1 ;; off) v=0 ;; *) echo "Uso: touchpad on|off"; exit 1 ;; esac
+for d in ETPS2_Elantech_Touchpad PS2_Generic_Mouse; do
+  xfconf-query -c pointers -p "/$d/Properties/Device_Enabled" -n -t int -s "$v" || exit 1
+done
+[ "$v" = 1 ] && echo "Touchpad activado" || echo "Touchpad desactivado"

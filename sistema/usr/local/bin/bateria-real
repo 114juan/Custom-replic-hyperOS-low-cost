@@ -1,0 +1,28 @@
+#!/bin/bash
+# Cambia la batería "de fábrica" (clavada en 100 %) por la definición que lee el chip de la batería.
+#   bateria-real poner | quitar | estado        No toca el BIOS ni el arranque; si algo falla, vuelve a la de fábrica.
+AML=/usr/local/lib/bateria-real/bateria-real.aml
+TABLA=/sys/kernel/config/acpi/table/bateria
+ACPI=/sys/bus/acpi/devices
+nodo() { local d; for d in "$ACPI"/PNP0C0A:*; do [ "$(cat "$d/path" 2>/dev/null)" = "$1" ] && { basename "$d"; return; }; done; return 1; }
+VIEJA='\_SB_.BAT0' NUEVA='\_SB_.PCI0.LPCB.EC0_.BAT0'
+manejador() { local d; for d in /sys/bus/acpi/drivers/battery /sys/bus/platform/drivers/acpi-battery; do [ -d "$d" ] && { echo "$d"; return; }; done; return 1; }
+soltar() { [ -e "$M/$1" ] && echo "$1" > "$M/unbind"; return 0; }
+coger() { [ -e "$M/$1" ] || echo "$1" > "$M/bind"; }
+fabrica() { local n; n=$(nodo "$NUEVA") && soltar "$n"; sleep 0.3; coger "$(nodo "$VIEJA")"; }
+M=$(manejador) || { echo "no encuentro el controlador de batería del núcleo"; exit 1; }
+case $1 in
+  poner)
+    [ "$(cat /sys/class/dmi/id/board_name)" = 84EC ] || { echo "esta definición es solo para la placa 84EC"; exit 1; }
+    if [ ! -d "$TABLA" ]; then
+      modprobe acpi_configfs && mkdir "$TABLA" && cat "$AML" > "$TABLA/aml" || { rmdir "$TABLA" 2>/dev/null; echo "no pude cargar la definición"; exit 1; }
+    fi
+    for _ in $(seq 20); do n=$(nodo "$NUEVA") && break; sleep 0.1; done
+    [ -n "$n" ] || { echo "la definición no aparece; sigue la de fábrica"; exit 1; }
+    soltar "$(nodo "$VIEJA")"; sleep 5.5; soltar "$n"; coger "$n"
+    for _ in $(seq 20); do c=$(cat /sys/class/power_supply/BAT0/charge_now 2>/dev/null) && [ "${c:-0}" -gt 0 ] && break; c=0; sleep 0.25; done
+    if [ "${c:-0}" -gt 0 ]; then "$0" estado; else echo "la lectura no es válida; vuelvo a la de fábrica"; fabrica; exit 1; fi;;
+  quitar) fabrica; "$0" estado;;
+  estado) b=/sys/class/power_supply/BAT0; echo "batería $([ "$(cat $b/device/path $b/device/firmware_node/path 2>/dev/null | head -1)" = "$NUEVA" ] && echo corregida || echo 'de fábrica'): $(cat $b/capacity) %, $(cat $b/status), $(($(cat $b/charge_now) / 1000)) de $(($(cat $b/charge_full) / 1000)) mAh, $(cat $b/cycle_count) ciclos";;
+  *) echo "uso: bateria-real poner | quitar | estado"; exit 2;;
+esac

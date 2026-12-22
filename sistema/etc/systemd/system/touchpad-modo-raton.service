@@ -1,0 +1,16 @@
+# Pone el touchpad en modo ratón básico: en el modo normal genera toques fantasma.
+# Quitar: sudo systemctl disable --now touchpad-modo-raton
+[Unit]
+Description=Touchpad en modo raton basico (evita toques fantasma)
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/modprobe -r psmouse
+ExecStart=/usr/bin/modprobe psmouse proto=exps
+ExecStop=/usr/bin/modprobe -r psmouse
+ExecStop=/usr/bin/modprobe psmouse
+
+[Install]
+WantedBy=multi-user.target

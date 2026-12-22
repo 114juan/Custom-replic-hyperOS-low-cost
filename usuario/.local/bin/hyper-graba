@@ -1,0 +1,4 @@
+#!/bin/sh
+# Inicia o detiene la grabacion de pantalla (codificada por la GPU Intel)
+if pkill -INT -x ffmpeg; then notify-send -i camera-video "Grabación guardada" "Está en la carpeta Vídeos"; exit; fi
+sleep 0.4; exec ffmpeg -v error -vaapi_device /dev/dri/renderD128 -f x11grab -framerate 30 -video_size 1366x768 -i "$DISPLAY" -vf 'format=nv12,hwupload' -c:v h264_vaapi -qp 24 "$(xdg-user-dir VIDEOS)/Pantalla $(date '+%Y-%m-%d %H.%M.%S').mp4"

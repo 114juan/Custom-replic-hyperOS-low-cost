@@ -1,0 +1,10 @@
+#!/bin/sh
+# Mantiene vivo el compositor y le da prioridad.
+n=0
+while [ $n -lt 5 ]; do
+  t=$(date +%s)
+  ( sleep 4; exec "$HOME/.local/bin/hyper-prioridad" ) &
+  picom --config "$HOME/.config/picom/picom.conf" >"$XDG_RUNTIME_DIR/picom.log" 2>&1
+  [ $(( $(date +%s) - t )) -lt 20 ] && n=$((n+1)) || n=0
+  sleep 0.5
+done

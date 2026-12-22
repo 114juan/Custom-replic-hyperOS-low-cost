@@ -1,0 +1,13 @@
+#!/bin/sh
+# Bateria en la barra: icono y porcentaje solo cuando se usa la bateria; enchufado no se muestra nada.
+# El porcentaje es real gracias a bateria-real.service (cycle_count > 0). Si no esta, se muestra el voltaje.
+P=${PS_DIR:-/sys/class/power_supply}
+for a in "$P"/AC*/online; do read -r ac < "$a"; done
+[ "$ac" = 1 ] && { echo "<txt></txt>"; exit; }
+B=$P/BAT0; n=0 c=0
+read -r c < "$B/capacity" && read -r n < "$B/cycle_count" && read -r uv < "$B/voltage_now" || { echo "<txt></txt>"; exit; }
+if [ "$n" -gt 0 ]; then t="$c %"
+else v=$((uv / 100000)); t="${v%?},${v#"${v%?}"} V"; if [ "$v" -ge 118 ]; then c=100; elif [ "$v" -ge 111 ]; then c=50; elif [ "$v" -ge 106 ]; then c=20; else c=5; fi; fi
+i=$(printf 'battery-%03d' $(((c + 5) / 10 * 10)))
+h="$HOME/.local/bin/hyper control"
+echo "<icon>$i-symbolic</icon><iconclick>$h</iconclick><txt><span font='MiSans Latin Medium 10'>$t</span></txt><txtclick>$h</txtclick><tool>Con batería: $t · clic: centro de control</tool>"

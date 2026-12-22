@@ -1,0 +1,11 @@
+import QtQuick
+import QtQuick.Window
+import Hyper
+import ".."
+Pagina { id: p; titulo: "Fecha y hora"; Component.onCompleted: Sistema.releeHora(); property date ahora: new Date()
+    Timer { interval: 1000; repeat: true; running: Sis.visible; triggeredOnStart: true; onTriggered: { const d = new Date(); if (d.getMinutes() !== p.ahora.getMinutes() || d.getHours() !== p.ahora.getHours()) p.ahora = d } } function dos(n) { return String(n).padStart(2, "0") }
+    Column { width: parent.width; opacity: p.fase(0); spacing: 2; Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: p.dos(p.ahora.getHours()) + ":" + p.dos(p.ahora.getMinutes()); color: Tema.texto; font { family: Tema.letra; pixelSize: 56 } } Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: p.ahora.toLocaleDateString(Qt.locale("es"), "dddd, d 'de' MMMM 'de' yyyy"); color: Tema.tenue; font { family: Tema.letra; pixelSize: 15 } } Item { width: 1; height: 12 } }
+    Tarjeta { pie: "Cambiar la fecha, la hora o la zona pide tu contraseña."; FilaInt { titulo: "Hora automática"; clave: "auto"; sub: "Se ajusta con la hora de internet"; on: Sistema.horaAuto; puede: Sistema.puedeAuto; onCambia: v => Sistema.ponHoraAuto(v) }
+        Fila { titulo: "Cambiar la fecha y la hora"; flecha: true; activa: !Sistema.horaAuto; onToca: { const d = new Date(), w = Window.window; w.pregunta({ titulo: "Fecha y hora", campos: [{ id: "d", texto: p.dos(d.getDate()) + "/" + p.dos(d.getMonth() + 1) + "/" + d.getFullYear(), pista: "Día/mes/año" }, { id: "h", texto: p.dos(d.getHours()) + ":" + p.dos(d.getMinutes()), pista: "Hora:minutos" }], botones: [{ t: "Cancelar" }, { t: "Guardar", azul: true, f: x => { const a = x.d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/), b = x.h.match(/^(\d{1,2}):(\d{2})$/); if (!a || !b || a[1] < 1 || a[1] > 31 || a[2] < 1 || a[2] > 12 || b[1] > 23 || b[2] > 59) { w.dialogo.falla("Escribe la fecha como 22/12/2026 y la hora como 15:30"); return false } Sistema.ponHora(+a[3], +a[2], +a[1], +b[1], +b[2]) } }] }) } }
+        Fila { titulo: "Zona horaria"; clave: "zona"; valor: Sistema.zona ? Sistema.zonaLegible(Sistema.zona) : ""; flecha: true; onToca: Window.window.dentro("adicionales/zona") } }
+}

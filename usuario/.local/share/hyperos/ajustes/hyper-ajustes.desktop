@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+GenericName=Configuración del equipo
+Comment=Wi-Fi, Bluetooth, pantalla, sonido, teclado y más
+Exec=@HOME@/.local/bin/hyper-ajustes
+Icon=org.xfce.settings.manager
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=configuración;settings;preferencias;wifi;bluetooth;brillo;sonido;pantalla;fondo;
+StartupWMClass=hyper-ajustes

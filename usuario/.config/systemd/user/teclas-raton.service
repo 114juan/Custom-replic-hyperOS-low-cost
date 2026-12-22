@@ -1,0 +1,9 @@
+# AltGr+flechas = rueda del raton; Ctrl+Alt+2 = @. Codigo en ~/setup/teclas-raton.c
+[Unit]
+Description=Atajos de teclado: rueda del raton y arroba
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/bin/teclas-raton
+Restart=on-failure
+RestartSec=2

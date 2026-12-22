@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos
+GenericName=Gestor de archivos
+Comment=Explora tus carpetas y archivos
+Exec=@HOME@/.local/bin/hyper-archivos %U
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;
+StartupWMClass=hyper-archivos
+Keywords=carpetas;archivos;explorador;

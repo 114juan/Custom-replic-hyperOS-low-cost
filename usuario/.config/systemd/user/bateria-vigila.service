@@ -1,0 +1,11 @@
+# Quitar: systemctl --user disable --now bateria-vigila
+[Unit]
+Description=Aviso de bateria baja por porcentaje y voltaje
+
+[Service]
+ExecStart=%h/.local/bin/bateria-vigila
+Restart=on-failure
+Nice=10
+
+[Install]
+WantedBy=default.target

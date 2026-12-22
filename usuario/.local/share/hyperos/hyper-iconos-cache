@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Genera icon-theme.cache con los pixeles ya decodificados (GTK 3 los lee directo de memoria).
+Asi abrir un programa no lanza bwrap + glycin para sus iconos. Uso: hyper-iconos-cache CARPETA_DEL_TEMA"""
+import os, struct, subprocess, sys, zlib
+
+def png(ruta):
+    """Lee un PNG RGBA de 8 bits (los genera rsvg-convert) sin bibliotecas externas."""
+    d = open(ruta, 'rb').read()
+    if d[:8] != b'\x89PNG\r\n\x1a\n': return None
+    i, z = 8, b''; w = h = None
+    while i < len(d):
+        n, t = struct.unpack('>I4s', d[i:i + 8]); c = d[i + 8:i + 8 + n]; i += 12 + n
+        if t == b'IHDR':
+            w, h, prof, tipo, _, _, entre = struct.unpack('>IIBBBBB', c)
+            if prof != 8 or tipo not in (2, 6) or entre: return None
+        elif t == b'IDAT': z += c
+        elif t == b'IEND': break
+    b = 4 if tipo == 6 else 3; s = w * b; r = zlib.decompress(z); o = bytearray(); ant = bytearray(s); p = 0
+    for _ in range(h):
+        f = r[p]; l = bytearray(r[p + 1:p + 1 + s]); p += s + 1
+        if f == 1:
+            for x in range(b, s): l[x] = (l[x] + l[x - b]) & 255
+        elif f == 2:
+            for x in range(s): l[x] = (l[x] + ant[x]) & 255
+        elif f == 3:
+            for x in range(s): l[x] = (l[x] + (((l[x - b] if x >= b else 0) + ant[x]) >> 1)) & 255
+        elif f == 4:
+            for x in range(s):
+                a = l[x - b] if x >= b else 0; u = ant[x]; c = ant[x - b] if x >= b else 0
+                q = a + u - c; pa, pb, pc = abs(q - a), abs(q - u), abs(q - c)
+                l[x] = (l[x] + (a if pa <= pb and pa <= pc else u if pb <= pc else c)) & 255
+        o += l; ant = l
+    if b == 3: o = b''.join(bytes(o[k:k + 3]) + b'\xff' for k in range(0, len(o), 3))
+    return w, h, bytes(o)
+
+def previos(tema):
+    """Pixeles de la cache anterior: {(carpeta, icono): (w, h, datos)}. Solo se vuelve a decodificar lo que cambio."""
+    r = os.path.join(tema, 'icon-theme.cache')
+    try: d = open(r, 'rb').read(); f = os.stat(r).st_mtime_ns
+    except OSError: return {}, 0
+    U = lambda o: struct.unpack_from('>I', d, o)[0]; T = lambda o: d[o:d.index(b'\0', o)].decode(); v = {}
+    try:
+        oh, od = U(4), U(8); ds = [T(U(od + 4 + 4 * i)) for i in range(U(od))]
+        for c in range(U(oh)):
+            i = U(oh + 4 + 4 * c)
+            while i != 0xffffffff:
+                n = T(U(i + 4)); l = U(i + 8)
+                for j in range(U(l)):
+                    k, _, o = struct.unpack_from('>HHI', d, l + 4 + 8 * j)
+                    if o:
+                        p = U(o); g, tam, _, _, w, h = struct.unpack_from('>IiIIII', d, p + 8)
+                        if g == 0x47646b50 and tam == 24 + w * h * 4: v[ds[k], n] = (w, h, d[p + 32:p + 8 + tam])
+                i = U(i)
+    except (struct.error, ValueError, IndexError): return {}, 0
+    return v, f
+
+def h_nombre(s):
+    b = s.encode(); h = struct.unpack('b', b[:1])[0] & 0xffffffff
+    for c in b[1:]: h = ((h << 5) - h + (c if c < 128 else c - 256)) & 0xffffffff
+    return h
+
+# La cache es memoria de solo lectura. Ristretto decolora estos iconos sobre ellos mismos y se cae si vienen de aqui: que los lea del archivo
+SIN_PIXELES = {'org.xfce.ristretto', 'image-missing'}
+
+def main(tema, limite=128):
+    dirs = []
+    for l in open(os.path.join(tema, 'index.theme')):
+        if l.startswith('Directories='): dirs = [x for x in l.strip().split('=', 1)[1].split(',') if x]
+    ic = {}; PNG, SVG = 4, 2
+    for k, d in enumerate(dirs):
+        try: fs = sorted(os.listdir(os.path.join(tema, d)))
+        except FileNotFoundError: continue
+        for f in fs:
+            r = os.path.join(tema, d, f)
+            if f.endswith('.symbolic.png'):   # formato oficial: 'x-symbolic.symbolic' con marca PNG; los pixeles se buscan por 'x-symbolic'
+                n = f[:-13]; ic.setdefault(n + '.symbolic', {})[k] = [PNG, None]; ic.setdefault(n, {}).setdefault(k, [0, None])[1] = r
+            elif f.endswith('.png'): e = ic.setdefault(f[:-4], {}).setdefault(k, [0, None]); e[0] |= PNG; e[1] = r
+            elif f.endswith('.svg'): ic.setdefault(f[:-4], {}).setdefault(k, [0, None])[0] |= SVG
+    viejos, cuando = previos(tema); reusa = 0
+    out = bytearray(12); u32 = lambda v: struct.pack('>I', v)
+    def pon(x):
+        while len(out) % 4: out.append(0)
+        o = len(out); out.extend(x); return o
+    od = pon(b'\0' * (4 + 4 * len(dirs))); struct.pack_into('>I', out, od, len(dirs))
+    for k, d in enumerate(dirs): struct.pack_into('>I', out, od + 4 + 4 * k, pon(d.encode() + b'\0'))
+    n = next(p for p in (17, 67, 127, 509, 1021, 2039, 4093, 8191, 16381, 32749) if p > len(ic) / 2 or p == 32749)
+    oh = pon(b'\0' * (4 + 4 * n)); struct.pack_into('>I', out, oh, n); vistos = {}; pix = 0; pend = []
+    for nom in sorted(ic):
+        c = h_nombre(nom) % n; ant = struct.unpack_from('>I', out, oh + 4 + 4 * c)[0] or 0xffffffff
+        oi = pon(u32(ant) + b'\0' * 8); struct.pack_into('>I', out, oi + 4, pon(nom.encode() + b'\0'))
+        im = ic[nom]; ol = pon(b'\0' * (4 + 8 * len(im))); struct.pack_into('>I', out, ol, len(im)); struct.pack_into('>I', out, oi + 8, ol); struct.pack_into('>I', out, oh + 4 + 4 * c, oi)
+        for j, (k, (ban, ruta)) in enumerate(sorted(im.items())):
+            of = 0
+            if ruta:
+                real = os.path.realpath(ruta); of = vistos.get(real, -1)
+                if of < 0:
+                    of = 0; p = None; e = os.stat(real)
+                    if max(e.st_mtime_ns, e.st_ctime_ns) < cuando: p = viejos.get((dirs[k], nom))
+                    if p: reusa += 1
+                    else: p = png(real)
+                    if p and p[0] <= limite and nom not in SIN_PIXELES: of = pon(b'\0' * 8); pend.append((p[0], len(pend), of, p)); pix += 1
+                    vistos[real] = of
+            struct.pack_into('>HHI', out, ol + 4 + 8 * j, k, ban, of)
+    for c in range(n):
+        if not struct.unpack_from('>I', out, oh + 4 + 4 * c)[0]: struct.pack_into('>I', out, oh + 4 + 4 * c, 0xffffffff)
+    # primero todo el indice (compacto) y despues los pixeles, por tamano: asi buscar un nombre no carga el archivo entero
+    while len(out) % 65536: out.append(0)
+    for _, _, of, (w, h, d) in sorted(pend, key=lambda x: x[:2]):
+        g = struct.pack('>IiIIII', 0x47646b50, 24 + len(d), 0x01010002, w * 4, w, h) + d
+        struct.pack_into('>I', out, of, pon(u32(0) + u32(len(g)) + g))
+    out.extend(b'\0' * 4); struct.pack_into('>HHII', out, 0, 1, 0, oh, od)
+    q = os.path.join(tema, 'icon-theme.cache')
+    if os.path.exists(q) and open(q, 'rb').read() == out: print('cache igual')   # si no cambia no se toca: GTK recargaria los iconos en todos los programas
+    else: t = os.path.join(tema, '.cache-nueva'); open(t, 'wb').write(out); os.rename(t, q)
+    f = os.stat(tema).st_mtime
+    if os.stat(q).st_mtime <= f: os.utime(q, (f + 1, f + 1))
+    print(f'{len(ic)} iconos, {pix} con pixeles ({reusa} ya estaban), {len(out) / 1048576:.1f} MB')
+if __name__ == '__main__': main(sys.argv[1])

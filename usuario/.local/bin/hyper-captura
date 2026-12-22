@@ -1,0 +1,4 @@
+#!/bin/sh
+# Win+ImprPant: guarda la pantalla completa en Imagenes/Capturas
+d="$(xdg-user-dir PICTURES)/Capturas"; mkdir -p "$d"; f="$d/Captura $(date "+%Y-%m-%d %H.%M.%S").png"
+maim -u "$f" && notify-send -i "$f" "Captura guardada" "En Imágenes/Capturas"

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Envia una orden al panel HyperOS: cajon, avisos, control, recientes, energia, emojis, copias, captura, recorte, escritorio+, escritorio-, arriba, abajo, "dock N", ejecuta, vol+, vol-, mudo, bri+, bri-
+# hyper app ID: abre un programa con la animacion que sale de su icono (si el panel no esta, lo abre sin ella)
+f="$XDG_RUNTIME_DIR/hyperos.fifo"
+if [ "$1" = app ]; then
+  [ -p "$f" ] && pgrep -x quickshell >/dev/null && timeout 1 sh -c 'echo "app $1" > "$2"' _ "$2" "$f" && exit 0
+  exec gtk-launch "$2"
+fi
+if ! pgrep -x quickshell >/dev/null; then   # sin panel: captura y emojis siguen funcionando con los programas de siempre
+  case "$1" in captura) exec "$HOME/.local/bin/hyper-captura" ;; copias) exec xfce4-popup-clipman ;; recorte) exec xfce4-screenshooter -r -c ;; escritorio+) exec xdotool set_desktop --relative 1 ;; escritorio-) exec xdotool set_desktop --relative -- -1 ;; emojis) exec rofi -modi emoji -show emoji ;; esac
+  pgrep -f hyper-panel >/dev/null || setsid -f "$HOME/.local/bin/hyper-panel" >/dev/null 2>&1; sleep 2
+fi
+[ -p "$f" ] && exec timeout 1 sh -c 'echo "$1" > "$2"' _ "$*" "$f"

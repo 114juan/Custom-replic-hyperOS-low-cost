@@ -1,0 +1,93 @@
+# Qué se guarda en este repositorio. Formato: origen -> destino en el repo
+# "~/" es la carpeta personal; "/" es el sistema. Los directorios se copian enteros.
+
+# Panel, dock, centro de control, avisos, cajón y recientes (quickshell)
+~/.config/quickshell/hyperos -> usuario/.config/quickshell/hyperos
+~/.config/picom/picom.conf -> usuario/.config/picom/picom.conf
+
+# Aspecto
+~/.config/gtk-3.0/gtk.css -> usuario/.config/gtk-3.0/gtk.css
+~/.config/gtk-3.0/settings.ini -> usuario/.config/gtk-3.0/settings.ini
+~/.config/gtk-4.0/gtk.css -> usuario/.config/gtk-4.0/gtk.css
+~/.config/gtk-4.0/settings.ini -> usuario/.config/gtk-4.0/settings.ini
+~/.local/share/themes/HyperOS -> usuario/.local/share/themes/HyperOS
+~/.local/share/themes/HyperOS-Dark -> usuario/.local/share/themes/HyperOS-Dark
+~/.xprofile -> usuario/.xprofile
+~/.config/environment.d/60-letra.conf -> usuario/.config/environment.d/60-letra.conf
+
+# Guiones
+~/.local/bin/hyper -> usuario/.local/bin/hyper
+~/.local/bin/hyper-captura -> usuario/.local/bin/hyper-captura
+~/.local/bin/hyper-compositor -> usuario/.local/bin/hyper-compositor
+~/.local/bin/hyper-copia -> usuario/.local/bin/hyper-copia
+~/.local/bin/hyper-estado -> usuario/.local/bin/hyper-estado
+~/.local/bin/hyper-graba -> usuario/.local/bin/hyper-graba
+~/.local/bin/hyper-guarda -> usuario/.local/bin/hyper-guarda
+~/.local/bin/hyper-inserta -> usuario/.local/bin/hyper-inserta
+~/.local/bin/hyper-panel -> usuario/.local/bin/hyper-panel
+~/.local/bin/hyper-prioridad -> usuario/.local/bin/hyper-prioridad
+~/.local/bin/avisa-agentes -> usuario/.local/bin/avisa-agentes
+~/.local/bin/bateria-vigila -> usuario/.local/bin/bateria-vigila
+~/.local/bin/comprueba-equipo -> usuario/.local/bin/comprueba-equipo
+~/.local/bin/touchpad -> usuario/.local/bin/touchpad
+
+# Programas propios (código fuente)
+~/.local/share/hyperos/ajustes -> usuario/.local/share/hyperos/ajustes
+~/.local/share/hyperos/archivos -> usuario/.local/share/hyperos/archivos
+~/.local/share/hyperos/emojis.json -> usuario/.local/share/hyperos/emojis.json
+~/.local/share/hyperos/hyper-iconos-cache -> usuario/.local/share/hyperos/hyper-iconos-cache
+~/.local/share/hyperos/hyper-precarga -> usuario/.local/share/hyperos/hyper-precarga
+~/.local/share/hyperos/hyper-mostrar.c -> usuario/.local/share/hyperos/hyper-mostrar.c
+~/.local/share/hyperos/hyper-reloj.c -> usuario/.local/share/hyperos/hyper-reloj.c
+~/.local/share/hyperos/hyper-ventanas.c -> usuario/.local/share/hyperos/hyper-ventanas.c
+~/.local/share/hyperos/iconos.py -> usuario/.local/share/hyperos/iconos.py
+~/.local/share/hyperos/iconos-comunes.py -> usuario/.local/share/hyperos/iconos-comunes.py
+~/.local/share/hyperos/marcos.py -> usuario/.local/share/hyperos/marcos.py
+~/setup/teclas-raton.c -> usuario/setup/teclas-raton.c
+~/setup/minimizar.py -> usuario/setup/minimizar.py
+~/setup/touchpad.sh -> usuario/setup/touchpad.sh
+~/setup/touchpad-contactos.py -> usuario/setup/touchpad-contactos.py
+~/setup/touchpad-modos.py -> usuario/setup/touchpad-modos.py
+~/setup/1-sistema.sh -> usuario/setup/1-sistema.sh
+~/setup/potencia -> usuario/setup/potencia
+~/setup/bateria -> usuario/setup/bateria
+
+# Arranque de la sesión
+~/.config/systemd/user/avisa-agentes.service -> usuario/.config/systemd/user/avisa-agentes.service
+~/.config/systemd/user/bateria-vigila.service -> usuario/.config/systemd/user/bateria-vigila.service
+~/.config/systemd/user/teclas-raton.service -> usuario/.config/systemd/user/teclas-raton.service
+~/.config/autostart/hyperos.desktop -> usuario/.config/autostart/hyperos.desktop
+~/.config/autostart/picom.desktop -> usuario/.config/autostart/picom.desktop
+~/.config/autostart/hyper-color.desktop -> usuario/.config/autostart/hyper-color.desktop
+~/.config/autostart/hyper-archivos-listo.desktop -> usuario/.config/autostart/hyper-archivos-listo.desktop
+~/.config/autostart/teclas-raton.desktop -> usuario/.config/autostart/teclas-raton.desktop
+
+# Ajustes de XFCE (xfce4-desktop no: lleva la ruta del fondo personal)
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml -> xfce/xfce4-panel.xml
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml -> xfce/xfce4-keyboard-shortcuts.xml
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml -> xfce/xfwm4.xml
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml -> xfce/xsettings.xml
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-notifyd.xml -> xfce/xfce4-notifyd.xml
+~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml -> xfce/xfce4-power-manager.xml
+~/.config/xfce4/panel/launcher-105 -> xfce/panel/launcher-105
+
+# Sistema (hace falta sudo para instalarlo)
+/etc/pacman.d/mirrorlist -> sistema/etc/pacman.d/mirrorlist
+/etc/systemd/zram-generator.conf -> sistema/etc/systemd/zram-generator.conf
+/etc/sysctl.d/99-hyperos-fluidez.conf -> sistema/etc/sysctl.d/99-hyperos-fluidez.conf
+/etc/tmpfiles.d/hyperos-fluidez.conf -> sistema/etc/tmpfiles.d/hyperos-fluidez.conf
+/etc/fonts/conf.d/09-misans-pesos.conf -> sistema/etc/fonts/conf.d/09-misans-pesos.conf
+/etc/security/limits.d/90-hyperos.conf -> sistema/etc/security/limits.d/90-hyperos.conf
+/etc/lightdm/slick-greeter.conf -> sistema/etc/lightdm/slick-greeter.conf
+/etc/modules-load.d/uinput.conf -> sistema/etc/modules-load.d/uinput.conf
+/etc/udev/rules.d/70-uinput-rueda.rules -> sistema/etc/udev/rules.d/70-uinput-rueda.rules
+/etc/systemd/system/touchpad-modo-raton.service -> sistema/etc/systemd/system/touchpad-modo-raton.service
+/etc/systemd/system/potencia-cpu.service -> sistema/etc/systemd/system/potencia-cpu.service
+/etc/systemd/system/bateria-real.service -> sistema/etc/systemd/system/bateria-real.service
+/usr/local/bin/potencia-cpu -> sistema/usr/local/bin/potencia-cpu
+/usr/local/bin/bateria-real -> sistema/usr/local/bin/bateria-real
+/usr/local/bin/xfdesktop-settings -> sistema/usr/local/bin/xfdesktop-settings
+/usr/share/google-chrome/extensions/ddkjiahejlhfcafbddmgiahcphecmpfh.json -> sistema/usr/share/google-chrome/extensions/ddkjiahejlhfcafbddmgiahcphecmpfh.json
+
+# Investigación
+~/.local/share/hyperos/investigacion.md -> documentos/investigacion.md

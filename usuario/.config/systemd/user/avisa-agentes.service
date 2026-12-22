@@ -1,0 +1,12 @@
+# Quitar: systemctl --user disable --now avisa-agentes
+[Unit]
+Description=Aviso cuando una sesion de Claude Code termina o necesita respuesta
+
+[Service]
+ExecStart=%h/.local/bin/avisa-agentes
+Restart=on-failure
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=default.target

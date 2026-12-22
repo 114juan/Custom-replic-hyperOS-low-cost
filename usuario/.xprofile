@@ -1,0 +1,2 @@
+# Letra mas nitida en pantallas normales: refuerza un poco el trazo (GTK, Qt...). Para quitarlo, borra esta linea y ~/.config/environment.d/60-letra.conf
+export FREETYPE_PROPERTIES="autofitter:no-stem-darkening=0 cff:no-stem-darkening=0"

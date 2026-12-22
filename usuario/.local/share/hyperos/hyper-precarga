@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Precarga los programas que se usan para que la primera apertura tras encender sea casi tan rapida como las demas.
+  hyper-precarga aprende   apunta que archivos de programa tienen abiertos ahora las aplicaciones (solo rutas de /usr y /opt)
+  hyper-precarga carga     los lee a la memoria libre, de a poco y con prioridad minima; se detiene si queda poca memoria
+La lista esta en ~/.local/state/hyperos/precarga.json. Medido: Chrome en frio 2,5-3,5 s -> 1,1-1,5 s."""
+import json, os, sys, time
+L = os.path.expanduser('~/.local/state/hyperos/precarga.json'); MB = 1 << 20; TOPE = 1200 * MB; RESERVA = 2200 * MB
+def lee():
+    try: return json.load(open(L))
+    except (OSError, ValueError): return {}
+def libre():
+    for l in open('/proc/meminfo'):
+        if l.startswith('MemAvailable:'): return int(l.split()[1]) * 1024
+    return 0
+def aprende():
+    v = lee(); hoy = int(time.time()); yo = os.getuid(); vistos = {}
+    for p in filter(str.isdigit, os.listdir('/proc')):
+        try:
+            if os.stat(f'/proc/{p}').st_uid != yo or int(p) == os.getpid(): continue
+            try: pant = [x for x in open(f'/proc/{p}/environ', 'rb').read().split(b'\0') if x.startswith(b'DISPLAY=')]
+            except OSError: pant = []
+            if pant and not pant[0].startswith(b'DISPLAY=:0'): continue   # pantallas de prueba
+            f = None; suma = {}
+            for l in open(f'/proc/{p}/smaps'):
+                if l[0] in '0123456789abcdef': c = l.rstrip('\n').split(None, 5); f = c[5] if len(c) == 6 and c[5].startswith(('/usr/', '/opt/')) and not c[5].endswith('(deleted)') else None
+                elif f and l.startswith('Rss:'): suma[f] = suma.get(f, 0) + int(l.split()[1]) * 1024
+            for f, s in suma.items(): vistos[f] = max(s, vistos.get(f, 0))
+        except OSError: continue
+    for f, s in vistos.items():
+        try: t = os.path.getsize(f)
+        except OSError: continue
+        if t < 65536 or '/fonts/' in f or '/locale/' in f or (t > 4 * MB and s < t * .12): continue   # abierto pero casi sin usar: no compensa
+        x = v.get(f, {'veces': 0}); v[f] = {'veces': min(50, x['veces'] + 1), 'visto': hoy, 'tam': t}
+    v = {f: x for f, x in v.items() if hoy - x['visto'] < 21 * 86400 and os.path.exists(f)}
+    os.makedirs(os.path.dirname(L), exist_ok=True); json.dump(v, open(L + '.n', 'w')); os.replace(L + '.n', L)
+    print(len(v), 'archivos,', sum(x['tam'] for x in v.values()) // MB, 'MB en la lista')
+def carga():
+    v = lee(); n = tot = 0; a = time.monotonic()
+    for f, x in sorted(v.items(), key=lambda i: (-i[1]['veces'], i[1]['tam'])):   # lo mas usado primero; a igualdad, lo pequeno
+        try: t = os.path.getsize(f); d = os.open(f, os.O_RDONLY)
+        except OSError: continue
+        if tot + t > TOPE: os.close(d); continue
+        try:
+            for o in range(0, t, 4 * MB):
+                if o % (32 * MB) == 0 and libre() < RESERVA: print('poca memoria libre: paro en', tot // MB, 'MB'); return
+                os.posix_fadvise(d, o, 4 * MB, os.POSIX_FADV_WILLNEED); time.sleep(.004)
+        finally: os.close(d)
+        n += 1; tot += t
+    print(f'{n} archivos, {tot // MB} MB en {time.monotonic() - a:.1f} s')
+{'aprende': aprende, 'carga': carga}[sys.argv[1]]()

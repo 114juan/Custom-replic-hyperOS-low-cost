@@ -1,0 +1,90 @@
+#!/usr/bin/python3 -I
+"""Avisa cuando una sesión de Claude Code termina o te necesita.
+Solo lee ~/.claude/sessions/*.json; no cambia nada de Claude."""
+import glob, html, json, os, subprocess, sys, time
+
+DIR = os.environ.get("AVISA_DIR") or os.path.expanduser("~/.claude/sessions")
+MINIMO = float(os.environ.get("AVISA_MINIMO", 15))   # s: no avisa de respuestas más cortas
+CALMA = float(os.environ.get("AVISA_CALMA", 3))      # s parado antes de darlo por terminado
+SONIDO = "/usr/share/sounds/freedesktop/stereo/complete.oga"
+PRUEBA = "AVISA_PRUEBA" in os.environ
+
+
+def avisa(titulo, texto, urgencia="normal"):
+    print(f"{titulo} | {texto}", flush=True)
+    if PRUEBA:
+        return None
+    r = subprocess.run(["notify-send", "-p", "-a", "Claude", "-u", urgencia, "-i", "utilities-terminal",
+                        titulo, html.escape(texto)], check=False, capture_output=True, text=True)
+    if os.path.exists(SONIDO):
+        subprocess.Popen(["pw-play", "--volume=0.5", SONIDO], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return r.stdout.strip()
+
+
+def retira(e):
+    """El aviso de «te necesita» se queda hasta que respondes; después se quita solo."""
+    n, e["aviso"] = e.get("aviso"), None
+    if e["espera"]:
+        print(f"{e['nom']}: atendida", flush=True)
+    e["espera"] = False
+    if n and n.isdigit():
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                        "/org/freedesktop/Notifications", "--method",
+                        "org.freedesktop.Notifications.CloseNotification", n], check=False, capture_output=True)
+
+
+def dura(s):
+    s = int(s)
+    return f"{s} s" if s < 60 else f"{s // 60} min" if s < 3600 else f"{s // 3600} h {s % 3600 // 60} min"
+
+
+def main():
+    ses = {}
+    while True:
+        vistos = set()
+        for f in glob.glob(DIR + "/*.json"):
+            try:
+                m = os.stat(f).st_mtime_ns
+                e = ses.get(f)
+                if e is None or e["m"] != m:
+                    with open(f) as h:
+                        j = json.load(h)
+                    if e is None:
+                        e = ses[f] = {"inicio": None, "fin": None, "espera": False}
+                    e.update(m=m, est=j.get("status"), pid=j.get("pid"), nom=j.get("name") or "Sesión sin nombre")
+            except (OSError, ValueError):
+                if f in ses:
+                    vistos.add(f)
+                continue
+            vistos.add(f)
+            t, est = time.monotonic(), e["est"]
+            if e["espera"] and est != "waiting":
+                retira(e)
+            if est == "busy":
+                e["inicio"] = e["inicio"] or t
+                e["fin"] = None
+            elif est == "waiting":
+                e["fin"] = None
+                if not e["espera"]:
+                    e["espera"] = True
+                    e["aviso"] = avisa("Claude te necesita", f"{e['nom']}: espera tu respuesta o permiso", "critical")
+            elif est in ("idle", "shell") and e["inicio"]:
+                e["fin"] = e["fin"] or t
+                if t - e["fin"] >= CALMA:
+                    d = e["fin"] - e["inicio"]
+                    e["inicio"] = e["fin"] = None
+                    if d >= MINIMO:
+                        cola = "; sigue un comando de fondo" if est == "shell" else ""
+                        avisa("Claude terminó", f"{e['nom']} ({dura(d)}){cola}")
+        for f in set(ses) - vistos:
+            if ses[f]["espera"]:
+                retira(ses[f])
+            del ses[f]
+        time.sleep(1 if any(e["inicio"] or e["fin"] for e in ses.values()) else 2)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(0)

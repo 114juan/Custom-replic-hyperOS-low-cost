@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Modo lectura (HyperOS)
+Comment=Repone los tonos calidos si estaban activos al apagar
+Exec=sh -c "sleep 4; exec @HOME@/.local/bin/hyper-ajustes --color"
+NoDisplay=true

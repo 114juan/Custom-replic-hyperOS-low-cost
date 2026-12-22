@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Fotos
+GenericName=Visor de imágenes
+Comment=Mira tus fotos y pasa de una a otra
+Exec=@HOME@/.local/bin/hyper-archivos --fotos %F
+Icon=multimedia-photo-viewer
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/tiff;image/svg+xml;image/avif;image/heic;image/heif;image/x-icon;image/jxl;
+StartupWMClass=hyper-fotos
+Keywords=imágenes;galería;fotografías;ver;

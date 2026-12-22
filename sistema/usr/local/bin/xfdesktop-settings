@@ -1,0 +1,5 @@
+#!/bin/sh
+# "Configuracion del escritorio" (clic derecho en el fondo) abre los Ajustes propios; si no estan, los de XFCE.
+# Quitar: sudo rm /usr/local/bin/xfdesktop-settings
+[ $# -eq 0 ] && [ -x "$HOME/.local/bin/hyper-ajustes" ] && exec "$HOME/.local/bin/hyper-ajustes" personalizacion
+exec /usr/bin/xfdesktop-settings "$@"

@@ -1,0 +1,2 @@
+# Permite al usuario con la sesion abierta crear la rueda virtual (teclas-raton)
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

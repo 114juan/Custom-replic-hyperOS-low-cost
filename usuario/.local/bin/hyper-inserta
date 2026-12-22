@@ -1,0 +1,18 @@
+#!/bin/sh
+# hyper-inserta TEXTO: lo copia y lo pega en la ventana activa (en los terminales, con Ctrl+Mayus+V)
+#   -i IMAGEN.png: lo mismo con una imagen.   -p: solo pega lo que ya esta copiado.
+#   -e TEXTO: lo pega y despues devuelve al portapapeles lo que habia (para los emojis)
+x="xclip -selection clipboard"; antes=
+case "$1" in
+  -p) ;;
+  -i) $x -t image/png -in "$2" ;;
+  -e) q=$(timeout 1 $x -o -t TARGETS 2>/dev/null); f=$(mktemp -p "$XDG_RUNTIME_DIR" hyper-antes.XXXXXX)
+      case "$q" in *UTF8_STRING*) antes=UTF8_STRING ;; *image/png*) antes=image/png ;; *copied-files*) antes=x-special/gnome-copied-files ;; esac
+      [ -n "$antes" ] && timeout 1 $x -o -t $antes > "$f" 2>/dev/null; printf '%s' "$2" | $x -in ;;
+  *) printf '%s' "$1" | $x -in ;;
+esac
+sleep 0.16; w=$(xdotool getactivewindow 2>/dev/null) && {
+  case "$(xdotool getwindowclassname "$w" 2>/dev/null | tr 'A-Z' 'a-z')" in *terminal*|*kitty*|*alacritty*|*warp*|*wezterm*|xterm) t=ctrl+shift+v ;; *) t=ctrl+v ;; esac
+  xdotool key --clearmodifiers $t; }
+[ -n "$f" ] && { sleep 0.45; [ -s "$f" ] && $x -t $antes -in "$f"; sleep 0.1; rm -f "$f"; }
+exit 0

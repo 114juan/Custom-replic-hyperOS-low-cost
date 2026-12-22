@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos siempre listo (HyperOS)
+Comment=Lo deja cargado sin ventana para que abra al instante (32 MB)
+Exec=sh -c "sleep 10; exec busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.hyperos.Archivos 0"
+NoDisplay=true

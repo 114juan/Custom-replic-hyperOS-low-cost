@@ -1,0 +1,27 @@
+// Miniatura de la ultima captura: se queda unos segundos; clic = abrir, papelera = descartar
+import Quickshell
+import QtQuick
+import QtQuick.Effects
+PanelWindow {
+    id: m
+    property string archivo: ""; property string src: ""; property bool activa: false; property int mw: 232; property int mh: 130; property vector4d uv: Qt.vector4d(0, 0, 1, 1)
+    function muestra(foto, f, w, h, z) { mw = w; mh = h; uv = z; src = foto; archivo = f; activa = true; sal.salta(0); fin.restart() }
+    function quita() { activa = false; sal.salta(1) }
+    Timer { id: fin; interval: 4200; running: false; onTriggered: if (zona.containsMouse || tira.containsMouse) restart(); else m.activa = false }
+    anchors { top: true; right: true } margins.right: viva ? 0 : -400; exclusionMode: ExclusionMode.Ignore; aboveWindows: true; focusable: false; color: "transparent"
+    // tampoco se oculta (ver Osd.qml): sin captura queda vacia y deja pasar los clics
+    readonly property bool viva: activa || sal.val < .99 && src !== ""; implicitWidth: mw + 40; implicitHeight: mh + 80
+    mask: Region { x: m.viva ? 0 : m.mw + 39; width: m.viva ? m.mw + 40 : 1; height: m.viva ? m.mh + 80 : 1 }
+    Resorte { id: sal; meta: m.activa ? 0 : 1; z: 1; entra: .34; sale: .3; val: 1 }
+    Image { id: im; visible: false; cache: false; source: m.viva ? m.src : "" }
+    Item { visible: m.viva; x: 20 + (m.mw + 30) * sal.val; y: 44; width: m.mw; height: m.mh; Hunde { id: h; zona: zona; a: .96 } scale: h.val
+        RectangularShadow { anchors.fill: parent; radius: 16; blur: 26; color: "#000000"; opacity: .5 }
+        Rectangle { anchors.fill: parent; radius: 16; color: "#ffffff" }
+        Foto { x: 2; y: 2; width: parent.width - 4; height: parent.height - 4; src: im; uv: m.uv; radio: 14 }
+        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: { m.activa = false; Quickshell.execDetached(["xdg-open", m.archivo]) } }
+        Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: 10 } width: 34; height: 34; radius: 17; color: tira.containsMouse ? Tema.rojo : "#d01c1c1e"; opacity: zona.containsMouse || tira.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 160 } }
+            Hunde { id: ht; zona: tira; a: .86 } scale: ht.val; layer { enabled: ht.val !== 1; smooth: true }
+            Simbolo { anchors.centerIn: parent; text: "delete"; tam: 19 }
+            MouseArea { id: tira; anchors.fill: parent; hoverEnabled: true; onClicked: { m.activa = false; Quickshell.execDetached(["gio", "trash", m.archivo]) } } }
+    }
+}

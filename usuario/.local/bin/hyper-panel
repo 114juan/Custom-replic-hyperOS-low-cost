@@ -1,0 +1,12 @@
+#!/bin/sh
+# Mantiene vivo el panel HyperOS. Si falla 5 veces seguidas, recupera el Alt+Tab de XFCE.
+a='/xfwm4/custom/<Alt>Tab'; q='xfconf-query -c xfce4-keyboard-shortcuts'
+$q -p "$a" >/dev/null 2>&1 && $q -p "$a" -r
+n=0
+while [ $n -lt 5 ]; do
+  t=$(date +%s); "$HOME/.local/bin/hyper-prioridad" 4 & quickshell -c hyperos >"$XDG_RUNTIME_DIR/hyperos.log" 2>&1
+  [ $(( $(date +%s) - t )) -lt 20 ] && n=$((n+1)) || n=0
+  sleep 1
+done
+$q -p "$a" -n -t string -s cycle_windows_key
+notify-send -u critical "Panel HyperOS detenido" "Alt+Tab vuelve al modo clásico. Registro: $XDG_RUNTIME_DIR/hyperos.log"

@@ -1,0 +1,13 @@
+# Volver a los 6 W de fábrica: sudo systemctl disable --now potencia-cpu
+[Unit]
+Description=Limite de potencia del procesador a 9 W con control de temperatura
+
+[Service]
+ExecStart=/usr/local/bin/potencia-cpu
+ExecStopPost=/usr/local/bin/potencia-cpu fabrica
+Restart=always
+RestartSec=5
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

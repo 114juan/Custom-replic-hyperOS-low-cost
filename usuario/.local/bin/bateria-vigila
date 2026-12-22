@@ -1,0 +1,31 @@
+#!/bin/bash
+# Avisa de batería baja por PORCENTAJE (real desde que existe el servicio bateria-real) y, como segunda
+# protección, por VOLTAJE: una batería gastada puede caer antes de lo que dice el porcentaje.
+# Si vuelve la definición de fábrica (0 ciclos, clavada en 100 %), se fía solo del voltaje y del tiempo.
+B=${BAT_DIR:-/sys/class/power_supply/BAT0}
+BAJA=${BAJA:-20} MUYBAJA=${MUYBAJA:-10}                 # %
+AVISO=${AVISO:-11100} CRITICO=${CRITICO:-10800}         # mV, 3 celdas
+MINUTOS=${MINUTOS:-120} PAUSA=${PAUSA:-30} MUESTRA=${MUESTRA:-1}
+avisar() { notify-send -a "Batería" -u "$1" -i battery-caution "$2" "$3" || echo "no pude avisar: $2"; echo "$2 ($pc %, $mv mV)"; }
+lee() { local v; v=$(cat "$B/$1" 2>/dev/null); [[ $v =~ ^[0-9]+$ ]] && echo "$v" || echo "$2"; }
+nivel=0 desde=0 largo=0
+while :; do
+  if [ "$(cat "$B/status" 2>/dev/null)" = Discharging ]; then
+    [ "$desde" -eq 0 ] && desde=$EPOCHSECONDS
+    suma=0; for _ in 1 2 3 4 5; do suma=$((suma + $(lee voltage_now 12000000) / 1000)); sleep "$MUESTRA"; done
+    mv=$((suma / 5)) pc=$(lee capacity 100) min=$(((EPOCHSECONDS - desde) / 60)) real=0
+    [ "$(lee cycle_count 0)" -gt 0 ] && real=1
+    dice="Queda un $pc %."; [ $real = 0 ] && dice="Ignora el porcentaje: está fallando."
+    if { [ "$mv" -le "$CRITICO" ] || { [ $real = 1 ] && [ "$pc" -le "$MUYBAJA" ]; }; } && [ "$nivel" -lt 2 ]; then
+      nivel=2; avisar critical "Batería casi agotada" "Guarda y enchufa el cargador ya. $dice"
+    elif { [ "$mv" -le "$AVISO" ] || { [ $real = 1 ] && [ "$pc" -le "$BAJA" ]; }; } && [ "$nivel" -lt 1 ]; then
+      nivel=1; avisar critical "Batería baja" "Enchufa el cargador. $dice"
+    fi
+    if [ $real = 0 ] && [ "$min" -ge "$MINUTOS" ] && [ "$largo" -eq 0 ]; then
+      largo=1; avisar normal "Llevas $min minutos sin cargador" "El porcentaje no es fiable. Guarda tu trabajo y enchufa."
+    fi
+  else
+    nivel=0 desde=0 largo=0
+  fi
+  sleep "$PAUSA"
+done

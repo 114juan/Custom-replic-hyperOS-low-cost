@@ -1,0 +1,4 @@
+# Paquetes de AUR (pacman -Qqem)
+google-chrome
+t3code-bin
+warp-terminal-bin

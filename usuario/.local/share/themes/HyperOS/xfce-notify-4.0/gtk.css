@@ -1,0 +1,13 @@
+/* Aviso emergente estilo HyperOS: mismo ancho siempre, radio igual al recorte de picom (20) */
+#XfceNotifyWindow { background-color: #1f1f21; border-radius: 20px; border: none; box-shadow: none; padding: 15px 18px; color: #f2f2f2; font-family: "MiSans Latin"; font-size: 14px; }
+#XfceNotifyWindow:hover { background-color: #29292b; }
+#XfceNotifyWindow > box { min-width: 398px; }
+#XfceNotifyWindow box, #XfceNotifyWindow grid { border: none; box-shadow: none; }
+#XfceNotifyWindow label#summary { font-weight: 500; font-size: 15px; color: #f2f2f2; }
+#XfceNotifyWindow label { color: #b9b9be; }
+#XfceNotifyWindow button { background: #343437; border: none; border-radius: 15px; padding: 6px 16px; color: #f2f2f2; box-shadow: none; transition: background 160ms; }
+#XfceNotifyWindow button:hover { background: #3f3f43; }
+#XfceNotifyWindow button:active { background: #277af7; }
+#XfceNotifyWindow progressbar { min-height: 0; }
+#XfceNotifyWindow progressbar progress { background-color: #277af7; background-image: none; border: none; border-radius: 4px; min-height: 5px; }
+#XfceNotifyWindow progressbar trough { background-color: #3a3a3d; border: none; border-radius: 4px; min-height: 5px; }

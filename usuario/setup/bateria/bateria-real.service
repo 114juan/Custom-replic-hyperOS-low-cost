@@ -1,0 +1,18 @@
+[Unit]
+Description=Porcentaje de batería leído del chip de la batería (el de la placa se queda en 100 %)
+After=sys-kernel-config.mount systemd-modules-load.service
+Wants=sys-kernel-config.mount
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/bateria-real poner
+ExecStop=/usr/local/bin/bateria-real quitar
+TimeoutStartSec=40
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

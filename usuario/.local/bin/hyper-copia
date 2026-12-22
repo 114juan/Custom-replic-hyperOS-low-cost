@@ -1,0 +1,11 @@
+#!/bin/sh
+# hyper-copia: entrega al panel lo que se acaba de copiar. Primera linea: txt o img; despues el texto o la ruta de la imagen
+# No entrega nada si el programa lo marca como contraseña, ni cuando lo copiado son archivos
+c="timeout 2 xclip -selection clipboard -o"; t=$($c -t TARGETS 2>/dev/null) || exit 0
+case "$t" in *assword*|*copied-files*|*text/uri-list*) exit 0 ;; esac
+case "$t" in
+  *UTF8_STRING*|*text/plain*) n=$($c -t UTF8_STRING 2>/dev/null | wc -c); [ "$n" -gt 0 ] && [ "$n" -le 120000 ] || exit 0   # algo enorme no se guarda: mejor que falte a pegarlo cortado
+    echo txt; $c -t UTF8_STRING 2>/dev/null ;;
+  *image/png*) d="$XDG_RUNTIME_DIR/hyperos"; umask 077; $c -t image/png > "$d/copia.n" 2>/dev/null; [ -s "$d/copia.n" ] || exit 0
+    f="$d/copia-$(md5sum < "$d/copia.n" | cut -c1-32).png"; mv "$d/copia.n" "$f"; printf 'img\n%s' "$f" ;;   # el nombre sale del contenido: la misma imagen no se repite
+esac

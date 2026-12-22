@@ -3,19 +3,22 @@ import QtQuick.Window
 import "."
 Window {
     id: w
-    color: "#000000"; flags: Qt.FramelessWindowHint; title: "Inicio de sesión"
+    color: "#000000"; flags: Qt.FramelessWindowHint; title: bloqueo ? "Pantalla de bloqueo" : "Inicio de sesión"
+    // la usan dos programas: hyper-entrada (inicio de sesion) y hyper-bloqueo (bloqueo y vuelta de una suspension)
+    readonly property bool bloqueo: Ent.bloqueo === true; property bool escribio: false; onAbiertoChanged: if (!abierto) escribio = false
     readonly property real e: Math.max(.8, height / 768); function px(v) { return Math.round(v * e) }
     property bool abierto: false; property bool sale: false; property bool menu: false; property bool mira: false; property bool probando: false; property string fallo: ""
     Component.onCompleted: { Tema.lento = lentitud; ini.va(0, 1); Ent.miraMayus() }
     Suave { id: ini; dur: .7 }                                                            // aparece
     Suave { id: ab; meta: w.abierto ? 1 : 0; dur: .5; durBaja: .36 }           // de la hora a la clave
-    Suave { id: fin; meta: w.sale ? 1 : 0; dur: .5; onLlego: if (val === 1) Ent.entra() } // se va
+    Suave { id: fin; meta: w.sale ? 1 : 0; dur: w.bloqueo ? .32 : .5; onLlego: if (val === 1) Ent.entra() } // se va
     Timer { id: calma; interval: 45000; onTriggered: { clave.clear(); w.abierto = false; w.menu = false; w.fallo = "" } }
     function abre() { calma.restart(); if (!abierto && !sale) { abierto = true; cara.parpadea() } }
     function prueba() { if (probando || sale || clave.length === 0) return; probando = true; fallo = ""; mira = false; Ent.prueba(clave.text) }
     Connections { target: Ent
         function onBien() { w.probando = false; w.fallo = ""; cara.contenta = true; adios.start() }
         function onMal(t) { w.probando = false; adios.stop(); w.sale = false; cara.contenta = false; w.fallo = t; clave.clear(); cara.niega(); tiembla.t = 0; tiembla.running = true; calma.restart() } }
+    Connections { target: w.bloqueo ? Ent : null; function onDespierta() { hora.va = hora.dice(new Date()); if (!w.probando && !w.sale) { clave.clear(); w.abierto = false; w.menu = false; w.fallo = "" } if (cara.dormida) cara.respira() } }
     Timer { id: adios; interval: 260 * Tema.lento; onTriggered: w.sale = true }          // que se vea la sonrisa
     MouseArea { id: raton; anchors.fill: parent; hoverEnabled: true; property int movido: 0; cursorShape: movido > 3 ? Qt.ArrowCursor : Qt.BlankCursor; onPositionChanged: movido++; onClicked: { if (w.menu) w.menu = false; else w.abre(); clave.forceActiveFocus() } }
 
@@ -35,7 +38,7 @@ Window {
 
     // la carita: arriba en reposo; al pulsar una tecla baja y crece hasta quedar sobre la clave
     readonly property int medio: Math.round(height * .43)
-    Cara { id: cara; width: Math.round(w.px(28) + w.px(30) * ab.val); height: width; anchors.horizontalCenter: parent.horizontalCenter; y: Math.round(w.px(36) + (w.medio - w.px(134) - w.px(36)) * ab.val) + 10 * (1 - ini.val) - 6 * fin.val; opacity: ini.val * (1 - fin.val); atenta: w.abierto && clave.length > 0; tinta: Qt.tint("#c8c8ca", Qt.rgba(.95, .95, .95, ab.val)) }
+    Cara { id: cara; width: Math.round(w.px(28) + w.px(30) * ab.val); height: width; anchors.horizontalCenter: parent.horizontalCenter; y: Math.round(w.px(36) + (w.medio - w.px(134) - w.px(36)) * ab.val) + 10 * (1 - ini.val) - 6 * fin.val; opacity: ini.val * (1 - fin.val); atenta: w.abierto && clave.length > 0; gafas: w.bloqueo && !Ent.dormida && !w.escribio; dormida: w.bloqueo && Ent.dormida && !w.escribio; tinta: Qt.tint("#c8c8ca", Qt.rgba(.95, .95, .95, ab.val)) }
 
     Item { id: hoja; visible: ab.val > .004 || fin.running; width: w.px(320); height: w.px(52); anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: tiembla.x; y: w.medio + 18 * (1 - ab.val) + 10 * fin.val
         readonly property real o: Math.max(0, Math.min(1, (ab.val - .3) / .6)) * (1 - fin.val)
@@ -63,7 +66,7 @@ Window {
     FrameAnimation { id: ola; property real t: 0; running: w.probando; onRunningChanged: t = 0; onTriggered: t += Math.min(.034, frameTime) / Tema.lento }
     FrameAnimation { id: tiembla; property real x: 0; property real t: 0; running: false; onTriggered: { t += Math.max(1, Math.min(2, Math.round(frameTime * 60))) / 60 / Tema.lento; if (t >= .46) { x = 0; running = false } else x = Math.round(11 * Math.sin(t / .46 * 18.85) * Math.pow(1 - t / .46, 1.3)) } }
     TextInput { id: clave; width: 1; height: 1; opacity: 0; focus: true; echoMode: TextInput.Password; readOnly: w.probando || w.sale; maximumLength: 128; cursorVisible: false; inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
-        onTextChanged: { while (puntos.count > length) puntos.remove(puntos.count - 1); while (puntos.count < length) puntos.append({}); if (length) { w.abre(); w.fallo = "" } calma.restart(); cara.sigue((length - 6) / 6) }
+        onTextChanged: { while (puntos.count > length) puntos.remove(puntos.count - 1); while (puntos.count < length) puntos.append({}); if (length) { w.abre(); w.escribio = true; w.fallo = "" } calma.restart(); cara.sigue((length - 6) / 6) }
         Keys.onPressed: ev => { Ent.miraMayus(); if (ev.key === Qt.Key_Escape) { if (w.menu) w.menu = false; else if (length) clear(); else w.abierto = false; ev.accepted = true } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) { if (length) w.prueba(); else w.abre(); ev.accepted = true } else if (![Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta, Qt.Key_CapsLock].includes(ev.key) || ev.key === Qt.Key_CapsLock) w.abre() }
         Keys.onReleased: Ent.miraMayus(); onActiveFocusChanged: if (!activeFocus) forceActiveFocus() }
 
@@ -71,7 +74,7 @@ Window {
     Rectangle { id: men; anchors { right: parent.right; bottom: parent.bottom; margins: w.px(20) } height: w.px(44); width: Math.round(w.px(44) + (fm.width + w.px(8)) * am.val); radius: height / 2; color: Qt.rgba(.11, .11, .118, am.val); opacity: ini.val * (1 - fin.val); clip: am.running
         Suave { id: am; meta: w.menu ? 1 : 0; dur: .38; durBaja: .28 }
         Row { id: fm; x: w.px(8); height: parent.height; opacity: Math.max(0, (am.val - .35) / .65); visible: am.val > .3; spacing: w.px(2)
-            Repeater { model: [["bedtime", "Suspender", "suspende"], ["restart_alt", "Reiniciar", "reinicia"], ["power_settings_new", "Apagar", "apaga"]]
+            Repeater { model: w.bloqueo ? [["bedtime", "Suspender", "suspende"]] : [["bedtime", "Suspender", "suspende"], ["restart_alt", "Reiniciar", "reinicia"], ["power_settings_new", "Apagar", "apaga"]]   // bloqueado hay trabajo abierto: no se ofrece apagar
                 Item { id: op; required property var modelData; width: fo.width + w.px(22); height: parent.height; Rectangle { anchors { fill: parent; topMargin: 6; bottomMargin: 6 } radius: height / 2; color: "#ffffff"; opacity: mo.pressed ? .16 : mo.containsMouse ? .09 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
                     Row { id: fo; anchors.centerIn: parent; spacing: 7; Simbolo { anchors.verticalCenter: parent.verticalCenter; text: op.modelData[0]; tam: w.px(19); color: Tema.texto } Text { anchors.verticalCenter: parent.verticalCenter; text: op.modelData[1]; color: Tema.texto; font { family: Tema.letra; pixelSize: w.px(14) } } }
                     MouseArea { id: mo; anchors.fill: parent; hoverEnabled: true; enabled: w.menu; onClicked: { w.menu = false; Ent.energia(op.modelData[2]) } } } } }

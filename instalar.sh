@@ -43,8 +43,9 @@ if [ "$modo" = ver ] || [ "$modo" = --usuario ]; then
     gcc -O2 -shared -fPIC "$h/franjas.c" -o "$h/franjas.so" -lm && echo "  franjas.so (iconos)"
     # shellcheck disable=SC2046
     gcc -O2 -o "$h/hyper-reloj" "$h/hyper-reloj.c" $(pkg-config --cflags --libs cairo-xlib x11) -lm && echo "  hyper-reloj (cópialo a /usr/lib/xfce4-screensaver/)"
-    echo "Quedan a mano (tardan varios minutos): $h/ajustes/compilar.sh, $h/archivos/compilar.sh y $h/entrada/compilar.sh"
+    echo "Quedan a mano (tardan varios minutos): $h/ajustes/compilar.sh, $h/archivos/compilar.sh, $h/entrada/compilar.sh y $h/bloqueo/compilar.sh"
     echo "Inicio de sesión: después de compilarlo, sudo bash $h/entrada/instala.sh $h/entrada/hecho/hyper-entrada (con --quita vuelve al de fábrica)"
+    echo "Pantalla de bloqueo: después de compilarla, sudo bash $h/bloqueo/instala.sh (necesita xfce4-screensaver con el tema hyper-reloj; con --quita vuelve la de fábrica)"
     echo "Compositor con parche (opcional): $h/picom/LEEME. Sin él se usa el del sistema."
     echo "Los ajustes de XFCE están en xfce/: cópialos con la sesión cerrada (lee el README)."
     [ -d "$guarda" ] && echo "Lo que había antes: $guarda"

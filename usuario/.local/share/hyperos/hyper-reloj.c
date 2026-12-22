@@ -12,6 +12,8 @@
 #include <time.h>
 #include <signal.h>
 #include <unistd.h>
+#include <pwd.h>
+#include <sys/wait.h>
 static Display *d; static Window w; static int an, al;
 static int calla(Display *x, XErrorEvent *e) { return 0; }
 static int adios(Display *x) { _exit(0); }
@@ -20,7 +22,7 @@ static int nivel, carga, red, h24;
 static void mira(void) {   /* bateria, corriente y Wi-Fi, sin programas de por medio */
   char r[300], t[64]; struct dirent *x; DIR *q; nivel = -1; carga = red = h24 = 0;
   /* 12 h sin "p. m.", como la tablet, salvo que en Ajustes se pida de 24 */
-  { const char *c = getenv("HOME"); snprintf(r, 300, "%.200s/.config/hyper-ajustes/recuerdos.ini", c ? c : ""); FILE *a = fopen(r, "r"); if (a) { while (fgets(t, 64, a)) if (!strncmp(t, "reloj=24", 8)) h24 = 1; fclose(a); } }
+  { const char *c = getenv("HOME"); if (!c) { struct passwd *p = getpwuid(getuid()); c = p ? p->pw_dir : 0; } snprintf(r, 300, "%.200s/.config/hyper-ajustes/recuerdos.ini", c ? c : ""); FILE *a = fopen(r, "r"); if (a) { while (fgets(t, 64, a)) if (!strncmp(t, "reloj=24", 8)) h24 = 1; fclose(a); } }
   if ((q = opendir("/sys/class/power_supply"))) { while ((x = readdir(q))) { if (x->d_name[0] == '.') continue; snprintf(r, 300, "/sys/class/power_supply/%.200s/type", x->d_name); if (!lee(r, t, 64)) continue;
       if (!strcmp(t, "Battery") && nivel < 0) { snprintf(r, 300, "/sys/class/power_supply/%.200s/capacity", x->d_name); if (lee(r, t, 64)) nivel = atoi(t); } else if (!strcmp(t, "Mains")) { snprintf(r, 300, "/sys/class/power_supply/%.200s/online", x->d_name); if (lee(r, t, 64) && t[0] == '1') carga = 1; } } closedir(q); }
   if ((q = opendir("/sys/class/net"))) { while ((x = readdir(q))) { if (x->d_name[0] == '.') continue; snprintf(r, 300, "/sys/class/net/%.200s/wireless", x->d_name); if (access(r, F_OK)) continue; snprintf(r, 300, "/sys/class/net/%.200s/operstate", x->d_name); if (lee(r, t, 64) && !strcmp(t, "up")) red = 1; } closedir(q); }
@@ -46,11 +48,22 @@ static void pinta(double a) {
   cierra(c); cairo_surface_destroy(s); XFlush(d);
 }
 static void mide(void) { XWindowAttributes a; if (XGetWindowAttributes(d, w, &a)) { an = a.width; al = a.height; } }
+/* Pide al bloqueador que abra ya su cuadro (hyper-bloqueo, la misma pantalla del inicio de sesion), asi no hay salto al tocar una tecla.
+   Solo si el bloqueo es inmediato: sin candado, esto cerraria el salvapantallas. Sale en segundo plano y no se espera por el */
+static void llama(void) {
+  if (access("/usr/local/lib/hyper-bloqueo/hyper-bloqueo", X_OK)) return;
+  pid_t p = fork(); if (p) { if (p > 0) waitpid(p, 0, 0); return; }
+  setsid(); if (fork()) _exit(0);
+  execl("/bin/sh", "sh", "-c", "q() { v=$(xfconf-query -c xfce4-screensaver -p $1 2>/dev/null) || v=$2; [ \"$v\" = $2 ]; }; q /lock/enabled true && q /lock/saver-activation/enabled true && q /lock/saver-activation/delay 0 || exit 0\n"
+    "for i in 1 2 3 4; do dbus-send --session --type=method_call --dest=org.xfce.ScreenSaver /org/xfce/ScreenSaver org.xfce.ScreenSaver.SimulateUserActivity; sleep .3; done", (char *)0); _exit(1);
+}
+static int seve(void) { XWindowAttributes a; return XGetWindowAttributes(d, w, &a) && a.map_state == IsViewable; }
 int main(int n, char **v) {
   const char *o = n > 1 ? v[1] : getenv("XSCREENSAVER_WINDOW"); setlocale(LC_ALL, ""); signal(SIGPIPE, SIG_DFL);
   if (!o || !(w = strtoul(o, 0, 0)) || !(d = XOpenDisplay(0))) return 1;
   XSetErrorHandler(calla); XSetIOErrorHandler(adios); XSelectInput(d, w, ExposureMask | StructureNotifyMask); mide(); if (!an) return 1; XSetWindowBackground(d, w, BlackPixel(d, DefaultScreen(d))); XClearWindow(d, w); mira();
-  for (int i = 1; i <= 28; i++) { double x = i / 28.0; pinta(x * x * (3 - 2 * x)); poll(0, 0, 16); }   /* entra con un fundido corto */
+  if (seve()) { llama(); for (int i = 0; i < 30 && seve(); i++) poll(0, 0, 60); }   /* si el cuadro no llega en 1,8 s, se ve este reloj */
+  if (seve()) for (int i = 1; i <= 28; i++) { double x = i / 28.0; pinta(x * x * (3 - 2 * x)); poll(0, 0, 16); }   /* entra con un fundido corto */
   for (;;) {
     while (XPending(d)) { XEvent e; XNextEvent(d, &e); if (e.type == DestroyNotify) return 0; if (e.type == ConfigureNotify) { mide(); XClearWindow(d, w); } if (e.type == Expose || e.type == ConfigureNotify) pinta(1); }
     struct timespec t; clock_gettime(CLOCK_REALTIME, &t); int f = 60000 - (t.tv_sec % 60) * 1000 - t.tv_nsec / 1000000 + 20; struct pollfd p = {ConnectionNumber(d), POLLIN, 0};

@@ -1,0 +1,12 @@
+QT = core gui qml quick
+CONFIG += c++20 release link_pkgconfig no_keywords qtquickcompiler
+CONFIG -= debug
+PKGCONFIG += x11 xcb
+LIBS += -lpam
+TARGET = hyper-bloqueo
+QMAKE_CXXFLAGS_RELEASE = -O2
+QMAKE_LFLAGS += -Wl,-O1,--as-needed
+ensayo: DEFINES += ENSAYO
+HEADERS = bloqueo.h
+SOURCES = main.cpp bloqueo.cpp
+RESOURCES = ../entrada/recursos.qrc

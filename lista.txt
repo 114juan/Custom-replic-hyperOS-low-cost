@@ -36,6 +36,7 @@
 ~/.local/share/hyperos/ajustes -> usuario/.local/share/hyperos/ajustes
 ~/.local/share/hyperos/archivos -> usuario/.local/share/hyperos/archivos
 ~/.local/share/hyperos/entrada -> usuario/.local/share/hyperos/entrada
+~/.local/share/hyperos/bloqueo -> usuario/.local/share/hyperos/bloqueo
 ~/.local/share/hyperos/cara.svg -> usuario/.local/share/hyperos/cara.svg
 ~/.local/share/hyperos/franjas.c -> usuario/.local/share/hyperos/franjas.c
 ~/.local/share/hyperos/picom/LEEME -> usuario/.local/share/hyperos/picom/LEEME

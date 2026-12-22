@@ -1,0 +1,13 @@
+#!/bin/sh
+# hyper-bloqueo: xfce4-screensaver llama aqui para pedir la contraseña. Abre la pantalla nuestra; si ha fallado dos veces en esta sesion, la de fabrica.
+# El equipo sigue bloqueado pase lo que pase: quien tapa la pantalla y retiene el teclado es xfce4-screensaver
+B=/usr/local/lib/hyper-bloqueo; F=/usr/lib/xfce4-screensaver-dialog.fabrica; M=$XDG_RUNTIME_DIR/hyper-bloqueo.fallos; n=0
+if [ -x "$B/hyper-bloqueo" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
+  [ -r "$M" ] && read -r n < "$M"
+  case $n in ''|*[!0-9]*) n=0;; esac
+  if [ "$n" -lt 2 ]; then
+    echo $((n + 1)) > "$M"   # la borra hyper-bloqueo al acabar bien
+    FONTCONFIG_FILE=$B/fuentes.conf FREETYPE_PROPERTIES="autofitter:no-stem-darkening=0 cff:no-stem-darkening=0" XCURSOR_THEME=Qogir-Dark XCURSOR_SIZE=24 QT_FORCE_STDERR_LOGGING=1 exec "$B/hyper-bloqueo" "$@"
+  fi
+fi
+exec "$F" "$@"

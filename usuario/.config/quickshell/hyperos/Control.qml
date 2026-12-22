@@ -24,6 +24,8 @@ Item {
     readonly property var red: wifi ? wifi.networks.values.find(x => x.connected) : null
     property var bt: null   // Azul
     readonly property var btCon: bt ? bt.con : null
+    // modo avion: tambien apaga el Bluetooth, y al salir lo devuelve solo si estaba encendido
+    property bool azulAntes: false; function azulAvion(a) { if (!bt || !bt.hay) return; if (a) { azulAntes = bt.on; if (bt.on) bt.pon(false) } else if (azulAntes) { azulAntes = false; bt.pon(true) } }
     readonly property var media: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     function corre(a, cierra) { if (cierra) c.fuera(); Quickshell.execDetached(["sh", "-c", (cierra ? "sleep 0.5; " : "") + a]) }
     // bloquear y grabar cierran el panel: antes se deja ver el gesto del icono (el total es el mismo que cerrando al momento)
@@ -90,7 +92,7 @@ Item {
             Cae { orden: 1; width: 79; height: 160; Barra { anchors.fill: parent; tipo: "bri"; tinte: "#ff9f0a"; valor: c.bri; onMueve: x => c.ponBri(x) } }
             Cae { orden: 1; width: 79; height: 160; Barra { anchors.fill: parent; mudo: c.mudo; tinte: c.mudo ? Tema.rojo : Tema.azul; valor: c.vol; onMueve: x => c.ponVol(x) } } }
         Grid { id: malla; columns: 4; columnSpacing: 10; rowSpacing: 12
-            Redondo { orden: 2; icono: "flight"; gesto: "vuela"; nombre: "Avión"; on: c.avion && !redes.on; onToca: { const a = redes.on; c.avion = a; if (redes.ensayo) redes.pon(!a); else c.corre("nmcli radio all " + (a ? "off" : "on")) } }
+            Redondo { orden: 2; icono: "flight"; gesto: "vuela"; nombre: "Avión"; on: c.avion && !redes.on; onToca: { const a = redes.on; c.avion = a; c.azulAvion(a); if (redes.ensayo) redes.pon(!a); else c.corre("nmcli radio all " + (a ? "off" : "on")) } }
             Redondo { orden: 2; icono: "notifications"; otro: "notifications_off"; tachado: c.dnd; gesto: "campana"; nombre: "Silencio"; on: c.dnd; tinte: Tema.rojo; onToca: c.silencia() }
             Redondo { orden: 2; icono: "screenshot_region"; gesto: "encuadra"; nombre: "Captura"; onToca: c.recorta() }
             Redondo { orden: 2; icono: "nightlight"; gesto: "mece"; nombre: "Luz nocturna"; on: c.noche; tinte: "#ff9f0a"; onToca: { c.noche = !c.noche; c.corre("$HOME/.local/bin/hyper-ajustes --lectura " + (c.noche ? "si" : "no")) } }

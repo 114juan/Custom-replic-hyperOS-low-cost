@@ -76,3 +76,11 @@ notebook { border-radius: 14px; } notebook > stack { border-radius: 14px; backgr
 infobar > revealer > box { border-radius: 12px; margin: 4px; }
 /* Visor de imagenes: la miniatura elegida, en gris con borde azul (de fabrica, azul palido de tema claro) */
 * { -RsttoIconBar-active-item-fill-color: #2b2b2e; -RsttoIconBar-active-item-border-color: #277af7; -RsttoIconBar-active-item-text-color: #f2f2f2; -RsttoIconBar-cursor-item-fill-color: #1f1f21; -RsttoIconBar-cursor-item-border-color: #3a3a3d; -RsttoIconBar-cursor-item-text-color: #f2f2f2; }
+/* Cuadros con formularios: los botones no tocan el borde y las listas con marco son tarjetas redondeadas, no un rectangulo de linea fina */
+dialog .dialog-action-area { margin: 8px 8px 8px 8px; }
+scrolledwindow.frame { border: none; border-radius: 12px; background-color: #1a1a1c; padding: 4px; }
+scrolledwindow.frame treeview.view:not(:selected):not(.progressbar):not(.trough), scrolledwindow.frame textview, scrolledwindow.frame textview text, scrolledwindow.frame list, scrolledwindow.frame iconview:not(:selected) { background-color: transparent; }
+scrolledwindow.frame treeview.view header button { background-color: transparent; }
+toolbar.inline-toolbar { border: none; background: none; padding: 6px 2px 2px 2px; }
+scrolledwindow.frame textview { padding: 4px 6px; }
+notebook > stack > scrolledwindow.frame { background-color: transparent; border-radius: 0; padding: 0; }   /* el editor de texto sigue negro y de borde a borde */

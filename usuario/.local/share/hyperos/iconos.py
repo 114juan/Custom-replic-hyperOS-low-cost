@@ -95,6 +95,7 @@ def main():
                 def da(caja,n=n,grande=grande):
                     if caja in DENTRO and isinstance(grande,str) and "/Papirus" in grande:
                         x=it.lookup_icon(n,caja,0); g=x and x.get_filename()
+                        if g and "/panel/" in g: g=g.replace("/panel/","/apps/"); g=g if os.path.exists(g) else None   # los de la barra son blancos: sobre la placa blanca no se ven
                         if g and g.endswith(".svg") and "/Papirus" in g and f"/{caja}x{caja}/" in g: return g
                     return grande
                 s=app(da)

@@ -1,3 +1,4 @@
+#include "fundido.h"
 #include "bus.h"
 #include "sistema.h"
 #include "nucleo.h"
@@ -69,8 +70,8 @@ static QString principal(const QStringList &l) { for (const QString &b : l) if (
 QString Sistema::fondo() const { const QString b = principal(monitores()); if (Xf::uno()->lee("xfce4-desktop", b + "/image-style", 5).toInt() == 0) return {}; return Xf::uno()->lee("xfce4-desktop", b + "/last-image").toString(); }
 int Sistema::ajusteFondo() const { return Xf::uno()->lee("xfce4-desktop", principal(monitores()) + "/image-style", 5).toInt(); }
 static void ponSi(const QVariantMap &hoy, const QString &p, const QVariant &v, const QString &tipo) { if (hoy.value(p) != v) Xf::uno()->pon("xfce4-desktop", p, v, tipo); }   // solo lo que cambia
-void Sistema::ponFondo(const QString &r) { const QVariantMap m = Xf::uno()->todas("xfce4-desktop", "/backdrop/screen0"); for (const QString &b : monitores()) { const QString e = b + "/image-style"; if (r.isEmpty()) { ponSi(m, e, 0, "int"); continue; } ponSi(m, b + "/last-image", r, "string"); if (m.value(e, 5).toInt() == 0) ponSi(m, e, 5, "int"); } }
-void Sistema::ponAjusteFondo(int x) { const QVariantMap m = Xf::uno()->todas("xfce4-desktop", "/backdrop/screen0"); for (const QString &b : monitores()) ponSi(m, b + "/image-style", x, "int"); }
+void Sistema::ponFondo(const QString &r) { conFundido([this, r] { const QVariantMap m = Xf::uno()->todas("xfce4-desktop", "/backdrop/screen0"); for (const QString &b : monitores()) { const QString e = b + "/image-style"; if (r.isEmpty()) { ponSi(m, e, 0, "int"); continue; } ponSi(m, b + "/last-image", r, "string"); if (m.value(e, 5).toInt() == 0) ponSi(m, e, 5, "int"); } }); }
+void Sistema::ponAjusteFondo(int x) { conFundido([this, x] { const QVariantMap m = Xf::uno()->todas("xfce4-desktop", "/backdrop/screen0"); for (const QString &b : monitores()) ponSi(m, b + "/image-style", x, "int"); }); }
 void Sistema::releeFondos() { // [{titulo, fotos}] por carpeta
     fon.clear(); const QStringList ex{"*.jpg", "*.jpeg", "*.png", "*.bmp", "*.svg"}; const QString im = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation); QStringList dirs; auto baja = [&](const QString &d) { if (!QFileInfo(d).isDir()) return; dirs << d; for (const QString &s : QDir(d).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) dirs << d + "/" + s; };
     if (im != QDir::homePath()) baja(im); for (const char *d : {"/usr/share/backgrounds", "/usr/share/endeavouros/backgrounds", "/usr/share/wallpapers"}) baja(d); QStringList ya;

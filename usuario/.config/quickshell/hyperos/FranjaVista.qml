@@ -36,8 +36,12 @@ Item {
         Repeater { model: v.e.bandeja; Item { id: it; required property var modelData; width: 17; height: v.height; anchors.verticalCenter: parent.verticalCenter; Rutas { id: ib; anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(64, 64); rutas: v.e.deBandeja(it.modelData.icon); visible: !it.liso; }
             readonly property bool liso: String(ib.source).includes("/panel/"); ShaderEffect { anchors.fill: ib; visible: it.liso && ib.hay; property var src: ib; property color tinta: v.tinta; property real placa: 0; fragmentShader: "glifo.frag.qsb" }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: m => { const q = it.mapToItem(null, 0, 0); if (m.button === Qt.MiddleButton) it.modelData.secondaryActivate(); else v.bandeja(it.modelData, q.x, m.button === Qt.RightButton || it.modelData.onlyMenu) } } } }
-        Vivo { visible: v.e.azul; anchors.verticalCenter: parent.verticalCenter; icono: v.e.azulCon ? "bluetooth_connected" : "bluetooth"; gesto: "late"; tam: 17; color: v.tinta }
-        Vivo { visible: v.e.callado; anchors.verticalCenter: parent.verticalCenter; icono: "notifications_off"; gesto: "campana"; tam: 17; color: v.tinta }
+        // lo que aparece o se va lo hace corriendose: los demas se apartan o cierran el hueco, sin saltos
+        component Entra: Item { id: en; property bool si; property real ancho: 17; default property alias hijo: den.data
+            visible: ev.val > 0; width: (ancho + 5) * ev.val - 5; height: v.height; anchors.verticalCenter: parent.verticalCenter; opacity: Math.max(0, ev.val * 2 - 1)
+            Suave { id: ev; meta: en.si ? 1 : 0; dur: .42; vale: v.vale } Item { id: den; width: en.ancho; height: parent.height } }
+        Entra { si: v.e.azul; Vivo { anchors.verticalCenter: parent.verticalCenter; icono: v.e.azulCon ? "bluetooth_connected" : "bluetooth"; gesto: "late"; tam: 17; color: v.tinta } }
+        Entra { si: v.e.callado; Vivo { anchors.verticalCenter: parent.verticalCenter; icono: "notifications_off"; gesto: "campana"; tam: 17; color: v.tinta } }
         Item { width: 19; height: 17; anchors.verticalCenter: parent.verticalCenter
             Simbolo { x: -1; anchors.verticalCenter: parent.verticalCenter; tam: 18; color: v.e.red || v.e.cable ? v.tinta : v.e.flojo; text: v.e.cable ? "lan" : !v.e.conRadio ? "wifi_off" : ["wifi", "wifi_1_bar", "wifi_2_bar", "wifi"][v.e.barras]; opacity: 1
                 Simbolo { visible: v.e.barras === 1 || v.e.barras === 2; anchors.fill: parent; text: "wifi"; tam: 18; color: v.e.flojo; z: -1; opacity: .7 } }
@@ -45,7 +49,6 @@ Item {
             component Flecha: Shape { property bool on; width: 5; height: 3; preferredRendererType: Shape.CurveRenderer; opacity: on ? 1 : .5; ShapePath { strokeWidth: -1; fillColor: v.tinta; startX: 0; startY: 3; PathLine { x: 2.5; y: 0 } PathLine { x: 5; y: 3 } } }
             Flecha { visible: v.e.red !== null; x: 15; y: 9; on: v.e.sube } Flecha { visible: v.e.red !== null; x: 15; y: 13; on: v.e.baja; rotation: 180 } }
         // con el cargador puesto no se muestra: sale y entra corriendose, y la Wi-Fi ocupa su sitio
-        Item { visible: pv.val > 0; width: 31 * pv.val - 5; height: 15; anchors.verticalCenter: parent.verticalCenter; opacity: Math.max(0, pv.val * 2 - 1); Suave { id: pv; meta: v.e.conPila ? 1 : 0; dur: .42; vale: v.vale }
-          Pila { anchors.verticalCenter: parent.verticalCenter; ancho: 26; alto: 14.5; nivel: v.e.carga; enchufada: v.e.enchufada; llena_: v.e.tinta; resto: v.e.flojo; numero: v.e.clara ? "#ffffff" : "#1a1a1c" } } }
+        Entra { si: v.e.conPila; ancho: 26; Pila { anchors.verticalCenter: parent.verticalCenter; ancho: 26; alto: 14.5; nivel: v.e.carga; enchufada: v.e.enchufada; llena_: v.e.tinta; resto: v.e.flojo; numero: v.e.clara ? "#ffffff" : "#1a1a1c" } } }
     Toca { que: "estado"; anchors.right: parent.right; width: Math.max(84, v.margen + 5 + (v.e.conPila ? 28 : 0) + 24 + (v.e.azul ? 22 : 0) + (v.e.callado ? 22 : 0)) }
 }

@@ -3,6 +3,7 @@
 //@ pragma IconTheme HyperOS
 //@ pragma Env QSG_RENDER_LOOP=threaded
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -210,6 +211,8 @@ ShellRoot {
     Isla { id: isla }
     // el primer valor de UPower al arrancar no es un cambio
     property bool enchufable: false; Timer { interval: 8000; running: true; onTriggered: raiz.enchufable = true }
+    // un aparato Bluetooth se conecta o se va (con el centro de control abierto ya se ve alli)
+    Instantiator { model: Bluetooth.devices; delegate: Connections { required property var modelData; target: modelData; function onConnectedChanged() { if (raiz.enchufable && raiz.abierto !== "control") isla.azul(modelData.connected, modelData) } } }
     Connections { target: UPower; function onOnBatteryChanged() { if (raiz.enchufable && UPower.displayDevice.isLaptopBattery) isla.carga(!UPower.onBattery, UPower.displayDevice.percentage) } }
     // un corte de menos de 3 s no se cuenta; con el centro de control abierto ya lo dice su ficha
     readonly property string redDe: con.red && con.red.name ? con.red.name : ""; property string redVista: ""; onRedDeChanged: calmaRed.restart()

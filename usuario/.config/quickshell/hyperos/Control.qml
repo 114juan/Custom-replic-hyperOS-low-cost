@@ -74,7 +74,7 @@ Item {
             SystemClock { id: reloj; precision: SystemClock.Minutes } }
         Row { spacing: 14
             Ficha { id: f0; orden: 0; mas: true; icono: "wifi"; otro: "wifi_off"; busca: redes.on && !redes.actual && c.activa; on: redes.on; titulo: redes.actual ? redes.actual.name : "Wi-Fi"; sub: redes.actual ? "Conectado" : on ? "Sin conexión" : "Apagado"; onToca: redes.pon(!redes.on); onLargo: c.verRedes = true }
-            Ficha { id: f1; orden: 0; icono: "bluetooth"; gesto: "late"; on: !!c.bt && c.bt.enabled; titulo: c.btCon ? c.btCon.name : "Bluetooth"; sub: c.btCon ? "Conectado" : on ? "Encendido" : "Apagado"
+            Ficha { id: f1; orden: 0; icono: "bluetooth"; gesto: "late"; on: !!c.bt && c.bt.enabled; titulo: c.btCon ? c.btCon.name : "Bluetooth"; sub: c.btCon ? "Conectado" + (c.btCon.batteryAvailable ? " · " + Math.round(c.btCon.battery * 100) + " %" : "") : on ? "Encendido" : "Apagado"
                 onToca: { if (c.bt) c.bt.enabled = !c.bt.enabled; else if (!redes.ensayo) c.corre("systemctl start bluetooth", true) } onLargo: c.ajustes("bluetooth") } }
         Row { spacing: 14
             Cae { orden: 1; width: 172; height: 160

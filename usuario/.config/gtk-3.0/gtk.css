@@ -56,3 +56,21 @@ tooltip, tooltip.background { border-radius: 10px; background-color: #242424; }
 menuitem { transition: background-color 120ms ease-out; }
 .xfce4-panel button:active, .xfce4-panel button:checked { background-color: rgba(255,255,255,0.24); transition: background-color 40ms ease-out; }
 entry, textview, textview text, spinbutton { caret-color: #5b9bff; }
+/* Recuadros de las aplicaciones: aire alrededor, botones de capsula separados y el principal en azul */
+messagedialog .message-dialog, messagedialog .dialog-vbox > box { padding: 0; }
+messagedialog .dialog-vbox > box.horizontal:not(.dialog-action-box) { margin: 10px 24px 6px 24px; }
+messagedialog .dialog-action-box { margin: 0; border: none; background: none; }
+messagedialog.background .dialog-action-area { margin: 14px 19px 20px 19px; border: none; }
+messagedialog.background .dialog-action-area > button, messagedialog.background .dialog-action-area > button:first-child, messagedialog.background .dialog-action-area > button:last-child, messagedialog.background .dialog-action-area > button:only-child { margin: 0 5px; padding: 4px 16px; min-height: 30px; border: none; border-radius: 19px; -gtk-outline-radius: 18px; font-weight: 500; background-color: #242426; transition: background-color 120ms ease-out; }
+messagedialog.background .dialog-action-area > button:hover { background-color: #303033; }
+messagedialog.background .dialog-action-area > button:active { background-color: #3c3c40; }
+dialog .dialog-action-area > button { min-height: 28px; padding: 4px 18px; border-radius: 18px; }
+dialog .dialog-action-area > button.default, messagedialog.background .dialog-action-area > button.default, messagedialog.background .dialog-action-area > button.suggested-action { background-color: #277af7; color: #ffffff; }
+dialog .dialog-action-area > button.default:hover, messagedialog.background .dialog-action-area > button.default:hover { background-color: #3b88ff; }
+dialog .dialog-action-area > button.default:active, messagedialog.background .dialog-action-area > button.default:active { background-color: #1f66d2; }
+dialog .dialog-action-area > button.default:disabled { background-color: #232a38; color: #6d7485; }
+messagedialog.background .dialog-action-area > button.destructive-action, messagedialog.background .dialog-action-area > button.destructive-action.default { background-color: #c4302a; color: #ffffff; }
+filechooser treeview.view { -GtkTreeView-vertical-separator: 10; }
+filechooser placessidebar row { border-radius: 10px; margin: 1px 6px; }
+notebook { border-radius: 14px; } notebook > stack { border-radius: 14px; background: none; } notebook > header { border-radius: 14px 14px 0 0; background: none; }
+infobar > revealer > box { border-radius: 12px; margin: 4px; }

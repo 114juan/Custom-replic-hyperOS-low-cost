@@ -10,7 +10,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.expanduser("~/.
 COLOR = re.compile(r"^(folder|user)-(adwaita|black|blue|bluegrey|breeze|brown|carmine|cat-|cyan|darkcyan|deeporange|green|grey|indigo|magenta|nordic|orange|palebrown|paleorange|pink|red|teal|violet|white|yaru|yellow)|^(distributor-logo|start-here-)")
 CATEG = re.compile(r"^(applications?-|preferences-|system-|help-|package-)")
 GRUPOS = {"actions": (16, 22, 24), "places": (16, 22, 24, 32, 48, 64), "devices": (16, 22, 24, 32, 48, 64), "mimetypes": (16, 22, 24, 32, 48, 64), "status": (16, 22, 24, 32, 48), "emblems": (16, 22, 24, 32), "categories": (16, 22, 24, 32, 48)}
-SIMB = (16, 22, 24, 32); hechos = 0; REHACE = "--rehace" in sys.argv
+CLAROS = ("edit-find-symbolic", "system-search-symbolic", "system-run-symbolic"); SIMB = (16, 22, 24, 32); hechos = 0; REHACE = "--rehace" in sys.argv
 
 def enlaza(src, dst):
     """Reproduce los enlaces de Papirus dentro del tema (relativos)."""
@@ -25,6 +25,8 @@ def fuente(o, n, g):
             if n == a or n.startswith(a + "-"):
                 c = f"{o}/{a}-yellow{n[len(a):]}.svg"
                 if os.path.exists(c): return os.path.realpath(c)
+        r = os.path.realpath(f"{o}/{n}.svg"); c = re.sub(r"/(folder|user)(?:-blue)?((?:-[^/]*)?\.svg)$", r"/\1-yellow\2", r)   # otros nombres de lo mismo: inode-directory, stock_folder, desktop...
+        return c if os.path.exists(c) else r
     return os.path.realpath(f"{o}/{n}.svg")
 
 FR = ctypes.CDLL(f"{AQUI}/franjas.so").franjas; FR.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_float]; FR.restype = None
@@ -66,14 +68,22 @@ def main():
             dirs.append((f"grande/{g}", f"Size={z * 2}\nMinSize={z + 1}\nMaxSize=512\nType=Scalable"))
     sg = [g for g in os.listdir(f"{PAP}/16x16/symbolic") if os.path.isdir(f"{PAP}/16x16/symbolic/{g}")]; tareas = []
     for g in sg:
-        o = f"{PAP}/16x16/symbolic/{g}"; prim = {}; gd = f"{OUT}/grande/simbolicos-{g}"; os.makedirs(gd, exist_ok=True)
+        o = f"{PAP}/16x16/symbolic/{g}"; prim = {}; claros = {os.path.realpath(f"{o}/{c}.svg") for c in CLAROS}; gd = f"{OUT}/grande/simbolicos-{g}"; os.makedirs(gd, exist_ok=True)
         for z in SIMB: os.makedirs(f"{OUT}/{z}x{z}/simbolicos-{g}", exist_ok=True)
         for f in sorted(os.listdir(o), key=lambda f: (os.path.islink(f"{o}/{f}"), f)):
             real = os.path.realpath(f"{o}/{f}"); n = f[:-4]
             if not f.endswith("-symbolic.svg") or not os.path.exists(real): continue
-            enlaza(f"{o}/{f}", f"{gd}/{f}")
+            if n in CLAROS:   # «Ejecutar» carga estos sin colorearlos: salian negros sobre negro
+                x = f"{gd}/{f}"; c = open(real).read().replace("#444444", "#dfdfdf")
+                if os.path.islink(x) or not os.path.exists(x) or open(x).read() != c:
+                    if os.path.lexists(x): os.remove(x)
+                    open(x, "w").write(c)
+            else: enlaza(f"{o}/{f}", f"{gd}/{f}")
             for z in SIMB:
                 d = f"{OUT}/{z}x{z}/simbolicos-{g}"
+                if z == 32 and real in claros:   # lo pide a 32: que caiga en el SVG claro
+                    if os.path.lexists(f"{d}/{n}.symbolic.png"): os.remove(f"{d}/{n}.symbolic.png")
+                    continue
                 if real in prim: enlaza(prim[real] + ".symbolic.png", f"{d}/{n}.symbolic.png")
                 else: tareas.append((real, z, f"{d}/{n}.symbolic.png"))
             prim.setdefault(real, n)

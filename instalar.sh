@@ -41,6 +41,8 @@ if [ "$modo" = ver ] || [ "$modo" = --usuario ]; then
     gcc -O2 -o "$b/hyper-mostrar" "$h/hyper-mostrar.c" $(pkg-config --cflags --libs gio-2.0) && echo "  hyper-mostrar"
     gcc -O2 -o "$b/hyper-azul" "$h/hyper-azul.c" $(pkg-config --cflags --libs libsystemd) && echo "  hyper-azul"
     gcc -O2 -shared -fPIC "$h/franjas.c" -o "$h/franjas.so" -lm && echo "  franjas.so (iconos)"
+    gcc -O2 -o "$b/hyper-lanza" "$h/hyper-lanza.c" && echo "  hyper-lanza (abre los programas en nombre del panel)"
+    gcc -O2 -shared -fPIC -o "$h/fija/fija.so" "$h/fija/fija.c" && echo "  fija.so (el panel no se va a la memoria de intercambio)"
     # shellcheck disable=SC2046
     gcc -O2 -o "$h/hyper-reloj" "$h/hyper-reloj.c" $(pkg-config --cflags --libs cairo-xlib x11) -lm && echo "  hyper-reloj (cópialo a /usr/lib/xfce4-screensaver/)"
     echo "Quedan a mano (tardan varios minutos): $h/ajustes/compilar.sh, $h/archivos/compilar.sh, $h/entrada/compilar.sh y $h/bloqueo/compilar.sh"

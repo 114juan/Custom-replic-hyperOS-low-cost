@@ -18,8 +18,8 @@ Item {
         if (leido) { for (const x of e.d) { const v = antes.find(y => y.r === x.r); if (x.c && !(v && v.c)) cambia(true, x) } for (const v of antes) { const x = e.d.find(y => y.r === v.r); if (v.c && !(x && x.c)) cambia(false, v) } } leido = true }
     function pon(si) {
         if (ensayo) return
-        if (hay) { quiere = si ? 1 : 0; vuelta.restart(); Quickshell.execDetached(["busctl", "--system", "set-property", "org.bluez", adaptador, "org.bluez.Adapter1", "Powered", "b", si ? "true" : "false"]) }
-        else if (si) { espera = true; paciencia.restart(); Quickshell.execDetached(["systemctl", "start", "bluetooth"]) } }
+        if (hay) { quiere = si ? 1 : 0; vuelta.restart(); Lanza.ya(["busctl", "--system", "set-property", "org.bluez", adaptador, "org.bluez.Adapter1", "Powered", "b", si ? "true" : "false"]) }
+        else if (si) { espera = true; paciencia.restart(); Lanza.ya(["systemctl", "start", "bluetooth"]) } }
     Timer { id: vuelta; interval: 4000; onTriggered: a.quiere = -1 }
     Timer { id: paciencia; interval: 40000; onTriggered: a.espera = false }   // da tiempo a escribir la contrasena si el sistema la pide
     property int fallos: 0

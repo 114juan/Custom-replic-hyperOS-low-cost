@@ -50,7 +50,7 @@ Item {
     function app(w) {
         const d = DesktopEntries.heuristicLookup(w.clase) || DesktopEntries.heuristicLookup(w.inst); if (d) return d
         const c = [w.clase.toLowerCase(), w.inst.toLowerCase()].filter(x => x)   // algunas ventanas solo coinciden con el programa que las abre
-        return DesktopEntries.applications.values.find(e => !e.noDisplay && e.command.length && c.includes(e.command[0].split("/").pop().toLowerCase())) || null
+        return DesktopEntries.applications.values.find(e => !e.noDisplay && e.command.length && (c.includes(e.command[0].split("/").pop().toLowerCase()) || c.includes(e.id.split(".").pop().toLowerCase()))) || null
     }
     function nombre(w) { const a = app(w); const b = a ? a.name : w.clase; return ventanas.filter(o => o.clase === w.clase).length > 1 ? w.titulo.replace(/ [-—] (Mozilla Firefox|Google Chrome|Thunar)$/, "").replace(/^Terminal - /, "") || b : b }
     function icono(w) { const a = app(w); return a ? a.icon : w.clase.toLowerCase() }

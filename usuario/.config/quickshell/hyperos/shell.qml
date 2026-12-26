@@ -15,7 +15,9 @@ ShellRoot {
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     function alterna(q) { if (esc.modo === "recientes" && esc.vivo) alt.write("cancela\n"); if (esc.modo === "abre") { lan.deja(); return } abierto = abierto === q ? "" : q }
     function vol(x) { if (audio) { audio.muted = false; audio.volume = Math.max(0, Math.min(1, x)) } }
-    function brillo(x) { bri = Math.max(0.03, Math.min(1, x)); Quickshell.execDetached(["brightnessctl", "-q", "set", Math.round(bri * 100) + "%"]) }
+    function brillo(x) { bri = Math.max(0.03, Math.min(1, x)); if (!pasoBri.running) { pasoBri.pone(); pasoBri.start() } }
+    // arrastrando llegan decenas de pasos por segundo: al equipo se le manda uno cada 40 ms y siempre el ultimo
+    Timer { id: pasoBri; property string puesto: ""; interval: 40; function pone() { const v = Math.round(raiz.bri * 100) + "%"; if (v === puesto) return false; puesto = v; Lanza.ya(["brightnessctl", "-q", "set", v]); return true } onTriggered: { if (pone()) restart(); else puesto = "" } }
     property real pedido: 0   // para medir cuanto tarda en moverse algo desde que se pide
     function orden(o) {
         pedido = Date.now()
@@ -96,7 +98,7 @@ ShellRoot {
     onDockActualChanged: if (dockActual) usa(dockActual)
     // minimizar: cada ventana sabe a qué icono del dock volar (lo lee picom.conf: _HYPER_ICONO = 20 + 2*puesto - iconos)
     readonly property var huecos: { const n = dockApps.length, o = {}; for (const w of rec.ventanas) { const a = rec.app(w), i = a ? dockApps.findIndex(e => e.id === a.id) : -1; o[w.id] = i < 0 ? 0 : 20 + 2 * i - n } return o }
-    property var huecosPuestos: ({}); onHuecosChanged: { for (const w in huecos) if (huecosPuestos[w] !== huecos[w]) Quickshell.execDetached(["xprop", "-id", "0x" + w, "-f", "_HYPER_ICONO", "32c", "-set", "_HYPER_ICONO", String(huecos[w])]); huecosPuestos = huecos }
+    property var huecosPuestos: ({}); onHuecosChanged: { for (const w in huecos) if (huecosPuestos[w] !== huecos[w]) Lanza.ya(["xprop", "-id", "0x" + w, "-f", "_HYPER_ICONO", "32c", "-set", "_HYPER_ICONO", String(huecos[w])]); huecosPuestos = huecos }
     function usa(id) {
         const u = Object.assign({}, mem.uso); u[id] = Date.now(); let o = mem.orden.filter(x => { const e = DesktopEntries.byId(x); return !e || !ajena(e) })
         if (!o.includes(id)) { while (o.length > cuantas) o.pop(); if (o.length < cuantas) o.push(id); else { let v = 0; for (let i = 1; i < o.length; i++) if ((u[o[i]] || 0) < (u[o[v]] || 0)) v = i; o[v] = id } mem.orden = o }
@@ -107,28 +109,28 @@ ShellRoot {
     property var copias: []; property int ncopia: 0; property real calla: 0; property int vigente: 0   // vigente: cual de ellas sigue copiada ahora mismo
     Process { id: lee; property bool otra: false; command: [Quickshell.env("HOME") + "/.local/bin/hyper-copia"]; onExited: if (otra) { otra = false; running = true }
         stdout: StdioCollector { onStreamFinished: { const i = text.indexOf("\n"); if (i < 0) return; const q = text.slice(0, i), x = text.slice(i + 1); if (x.trim()) raiz.apunta(q === "img" ? { img: x.trim(), texto: "" } : { img: "", texto: x }) } } }
-    function tira(l) { const f = l.filter(c => c.img).map(c => c.img); if (f.length) Quickshell.execDetached(["rm", "-f", "--"].concat(f)) }
+    function tira(l) { const f = l.filter(c => c.img).map(c => c.img); if (f.length) Lanza.ya(["rm", "-f", "--"].concat(f)) }
     function apunta(c) { const igual = copias.find(o => o.img === c.img && o.texto === c.texto); c.id = igual ? igual.id : ++ncopia; vigente = c.id; c.t = Date.now(); const l = [c].concat(copias.filter(o => o !== igual)); tira(l.slice(30)); copias = l.slice(0, 30) }
     function pegaCopia(i) { const c = copias[i], b = Quickshell.env("HOME") + "/.local/bin/hyper-inserta"; abierto = ""; if (!c) return
-        if (c.id === vigente) { Quickshell.execDetached([b, "-p"]); return }   // sigue siendo lo copiado: asi conserva el formato
-        Quickshell.execDetached(c.img ? [b, "-i", c.img] : [b, c.texto]) }
+        if (c.id === vigente) { Lanza.ya([b, "-p"]); return }   // sigue siendo lo copiado: asi conserva el formato
+        Lanza.ya(c.img ? [b, "-i", c.img] : [b, c.texto]) }
     // captura completa: la foto que ya hace el ayudante sirve de imagen; se guarda en segundo plano
     property string capturado: ""; property bool recortada: false
     function nombra() { const b = Quickshell.env("HOME") + "/Imágenes/Capturas/Captura " + Qt.formatDateTime(new Date(), "yyyy-MM-dd hh.mm.ss"); return capturado.startsWith(b) ? capturado.slice(0, -4) + "-2.png" : b + ".png" }   // dos en el mismo segundo no se pisan
-    function guarda(z) { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyper-guarda", Quickshell.env("XDG_RUNTIME_DIR") + "/hyperos/pantalla-" + esc.nfoto + ".ppm", capturado, z.width + ":" + z.height + ":" + z.x + ":" + z.y]); cap.abre(z) }
+    function guarda(z) { Lanza.ya([Quickshell.env("HOME") + "/.local/bin/hyper-guarda", Quickshell.env("XDG_RUNTIME_DIR") + "/hyperos/pantalla-" + esc.nfoto + ".ppm", capturado, z.width + ":" + z.height + ":" + z.x + ":" + z.y]); cap.abre(z) }
     function captura() {
         const f = nombra()
-        if (!esc.fuera || espera) { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyper-captura"]); return }
+        if (!esc.fuera || espera) { Lanza.ya([Quickshell.env("HOME") + "/.local/bin/hyper-captura"]); return }
         capturado = f; espera = "captura"; sinFoto.restart()
         if (mini.viva) { mini.quita(); sinMini.restart() } else alt.write("foto\n")   // que la miniatura anterior no salga en la nueva
     }
     Timer { id: sinMini; interval: 60; onTriggered: alt.write("foto\n") }
-    function ajustes(s) { abierto = ""; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyper-ajustes", s]) }
+    function ajustes(s) { abierto = ""; Lanza.ya([Quickshell.env("HOME") + "/.local/bin/hyper-ajustes", s]) }
     property var porLanzar: null; property var mitad: [0, ""]
     function abreApp(id) {   // desde el teclado: siempre una ventana nueva, con la misma animacion que el dock
-        const a = DesktopEntries.byId(id); if (!a) { Quickshell.execDetached(["gtk-launch", id]); return }
+        const a = DesktopEntries.byId(id); if (!a) { Lanza.ya(["gtk-launch", id]); return }
         if (id === "hyper-ajustes") { const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === id }); if (w) { alt.write("activa " + w.id + "\n"); return } }   // solo hay una: si ya esta abierta, se trae
-        if (!esc.fuera || espera) { a.execute(); return }
+        if (!esc.fuera || espera) { Lanza.app(a); return }
         const c = dock.centro(id); porLanzar = { a: a, x: c[0] + (esc.ancho - 560) / 2, y: c[1] + esc.alto - dock.implicitHeight }; espera = "abre"; alt.write("fotol\n"); sinFoto.restart()
     }
     // con una capa abierta: el icono pulsado crece hasta la ventana que ya existia
@@ -139,21 +141,21 @@ ShellRoot {
     function teclaDock(i) {
         const a = dockApps[i]; if (!a || espera) return
         if (esc.fuera) { const c = dock.centro(a.id); tocaDock(a, c[0] + (esc.ancho - 560) / 2, c[1] + esc.alto - dock.implicitHeight, Qt.LeftButton); return }
-        const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === a.id }); if (w && esc.modo === "recientes") { alt.write("activa " + w.id + "\n"); return } if (w && traeDesde(a.icon, w, dock.centro(a.id)[0] + (esc.ancho - 560) / 2, esc.alto - 40)) return; if (abierto) abierto = ""; else if (esc.modo === "recientes") alt.write("cancela\n"); if (w) { irA.id_ = w.id; irA.interval = 90; irA.restart() } else a.execute()
+        const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === a.id }); if (w && esc.modo === "recientes") { alt.write("activa " + w.id + "\n"); return } if (w && traeDesde(a.icon, w, dock.centro(a.id)[0] + (esc.ancho - 560) / 2, esc.alto - 40)) return; if (abierto) abierto = ""; else if (esc.modo === "recientes") alt.write("cancela\n"); if (w) { irA.id_ = w.id; irA.interval = 90; irA.restart() } else Lanza.app(a)
     }
     // Win+R: una web, una carpeta o una orden
     function ejecuta(t) {
         abierto = ""; const casa = Quickshell.env("HOME")
-        if (/^(https?:\/\/|www\.)\S+$|^[\w-]+(\.[\w-]+)*\.(com|org|net|co|es|io|dev|edu|gov|tv|me|app)(\/\S*)?$/i.test(t)) Quickshell.execDetached(["xdg-open", /^https?:/i.test(t) ? t : "https://" + t])
-        else if (/^[~\/]/.test(t) && !/\s-/.test(t)) Quickshell.execDetached(["sh", "-c", "if [ -d \"$1\" ]; then exec hyper-archivos \"$1\"; elif [ -x \"$1\" ]; then exec \"$1\"; elif [ -e \"$1\" ]; then exec xdg-open \"$1\"; else exec notify-send -i dialog-warning 'No existe' \"$1\"; fi", "_", t.replace(/^~/, casa)])
-        else Quickshell.execDetached(["sh", "-c", "cd; p=${1%% *}; command -v \"$p\" >/dev/null || exec notify-send -i dialog-warning 'No se encuentra la orden' \"$p\"; eval \"exec $1\"", "_", t])
+        if (/^(https?:\/\/|www\.)\S+$|^[\w-]+(\.[\w-]+)*\.(com|org|net|co|es|io|dev|edu|gov|tv|me|app)(\/\S*)?$/i.test(t)) Lanza.ya(["xdg-open", /^https?:/i.test(t) ? t : "https://" + t])
+        else if (/^[~\/]/.test(t) && !/\s-/.test(t)) Lanza.ya(["sh", "-c", "if [ -d \"$1\" ]; then exec hyper-archivos \"$1\"; elif [ -x \"$1\" ]; then exec \"$1\"; elif [ -e \"$1\" ]; then exec xdg-open \"$1\"; else exec notify-send -i dialog-warning 'No existe' \"$1\"; fi", "_", t.replace(/^~/, casa)])
+        else Lanza.ya(["sh", "-c", "cd; p=${1%% *}; command -v \"$p\" >/dev/null || exec notify-send -i dialog-warning 'No se encuentra la orden' \"$p\"; eval \"exec $1\"", "_", t])
     }
     property var porCerrar: []; Timer { id: cierraLas; interval: 260 * Tema.lento; onTriggered: { for (const w of raiz.porCerrar) alt.write("cierra " + w.id + "\n"); raiz.porCerrar = [] } }
     function tocaDock(a, x, y, boton) {
         const w = rec.ventanas.filter(q => { const e = rec.app(q); return e && e.id === a.id })
         if (boton === Qt.RightButton) { if (!esc.fuera || espera) return; men.app = a; men.ventanas = w; men.px = x; men.py = y; pedido = Date.now(); abierto = "menu"; return }
         if (w.length && boton !== Qt.MiddleButton) { if (w[0] === rec.ventanas[0] && w[0].act === 1) { alt.write((w.length > 1 ? "activa " + w[w.length - 1].id : "minimiza " + w[0].id) + "\n") } else if (!esc.fuera || espera || w[0].min || !w[0].gw) alt.write("activa " + w[0].id + "\n"); else { porLanzar = { a: a, x: x, y: y, w: w[0] }; espera = "abre"; alt.write("fototrae " + w[0].id + "\n"); sinFoto.restart() } return }
-        if (!esc.fuera) { a.execute(); return }
+        if (!esc.fuera) { Lanza.app(a); return }
         porLanzar = { a: a, x: x, y: y }; espera = "abre"; alt.write("fotol\n"); sinFoto.restart()
     }
     Dock { id: dock; apps: raiz.dockApps; abiertas: raiz.dockAbiertas; actual: raiz.dockActual; globos: avi.sinLeer; oculto: !esc.fuera; plena: raiz.plena; onCajon: raiz.orden("cajon"); onRecientes: raiz.orden("recientes"); onToca: (a, x, y, b) => raiz.tocaDock(a, x + (esc.ancho - 560) / 2, y + esc.alto - dock.implicitHeight, b) }
@@ -169,12 +171,12 @@ ShellRoot {
     Escenario {
         id: esc; estado: est; llano: !lan.grande; llena: raiz.plena; hueco: rec.hueco; hayLinea: !raiz.plena && !dock.fuera; ayudante: alt.running; onMueve: d => alt.write(d ? "entra\n" : "sale\n"); onComprueba: alt.write("ve\n")
         onFoco: g => alt.write(g ? "foco\n" : "suelta\n")
-        onLista: { if (raiz.pedido) { console.info("LATENCIA " + modo + " " + (Date.now() - raiz.pedido) + " ms"); raiz.pedido = 0 } if (modo === "abre" && raiz.porLanzar) { const p = raiz.porLanzar; raiz.porLanzar = null; lan.va(p.a.icon, p.x, p.y, rec.ventanas.length ? rec.ventanas[0].id : ""); if (p.w) lan.trae(p.w); else p.a.execute() } else if (modo === "captura") { if (!raiz.recortada) raiz.guarda(Qt.rect(0, 0, esc.ancho, esc.alto)); raiz.recortada = false } else if (modo === "mitad") mit.abre(raiz.mitad[0], rec.ventanas.filter(w => w.id !== raiz.mitad[1])); else if (modo === "recorte") rcr.abre(); else if (modo === "copias") cop.abre(); else if (modo === "menu") men.abre(); else if (modo === "emojis") emo.abre(); else if (modo === "cajon") caj.abre(); else if (modo === "control") con.abre(); else if (modo === "energia") ene.abre(); else if (modo === "avisos") avi.abre(); else if (modo === "recientes") rec.empieza() }
+        onLista: { if (raiz.pedido) { console.info("LATENCIA " + modo + " " + (Date.now() - raiz.pedido) + " ms"); raiz.pedido = 0 } if (modo === "abre" && raiz.porLanzar) { const p = raiz.porLanzar; raiz.porLanzar = null; lan.va(p.a.icon, p.x, p.y, rec.ventanas.length ? rec.ventanas[0].id : ""); if (p.w) lan.trae(p.w); else Lanza.app(p.a) } else if (modo === "captura") { if (!raiz.recortada) raiz.guarda(Qt.rect(0, 0, esc.ancho, esc.alto)); raiz.recortada = false } else if (modo === "mitad") mit.abre(raiz.mitad[0], rec.ventanas.filter(w => w.id !== raiz.mitad[1])); else if (modo === "recorte") rcr.abre(); else if (modo === "copias") cop.abre(); else if (modo === "menu") men.abre(); else if (modo === "emojis") emo.abre(); else if (modo === "cajon") caj.abre(); else if (modo === "control") con.abre(); else if (modo === "energia") ene.abre(); else if (modo === "avisos") avi.abre(); else if (modo === "recientes") rec.empieza() }
         onRetirada: { quieto = false; rec.suelta(); lan.para() }
-        Recientes { id: rec; linea: esc.linea; sinLinea: raiz.plena; dockFijo: dock.fuera; globos: avi.sinLeer; apps: raiz.dockApps; abiertas: raiz.dockAbiertas; onLanza: a => { const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === a.id }); if (w) alt.write("activa " + w.id + "\n"); else { alt.write("cancela\n"); a.execute() } } dir: esc.dir; foto: esc.foto; activa: esc.modo === "recientes"; dentro: esc.vivo && activa; onPide: o => alt.write(o + "\n"); onTermina: ms => esc.cierra(ms); onAcabo: esc.ya() }
+        Recientes { id: rec; linea: esc.linea; sinLinea: raiz.plena; dockFijo: dock.fuera; globos: avi.sinLeer; apps: raiz.dockApps; abiertas: raiz.dockAbiertas; onLanza: a => { const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === a.id }); if (w) alt.write("activa " + w.id + "\n"); else { alt.write("cancela\n"); Lanza.app(a) } } dir: esc.dir; foto: esc.foto; activa: esc.modo === "recientes"; dentro: esc.vivo && activa; onPide: o => alt.write(o + "\n"); onTermina: ms => esc.cierra(ms); onAcabo: esc.ya() }
         Control { id: con; bt: azul; activa: esc.modo === "control" || esc.antes === "control"; vivo: esc.vivo && esc.modo === "control"; onFuera: raiz.abierto = ""
             vol: raiz.audio ? raiz.audio.volume : 0; mudo: raiz.audio ? raiz.audio.muted : false; bri: raiz.bri; onPonVol: x => raiz.vol(x); onPonBri: x => raiz.brillo(x); onEnergia: raiz.abierto = "energia"; onRecorta: { alt.write("sitios\n"); raiz.abierto = "recorte" } onCopiado: raiz.abierto = "copias"; onAjustes: s => raiz.ajustes(s)
-            onApp: (i, x, y) => { const a = DesktopEntries.byId(i); if (!a) return; const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === i }); if (w) { if (raiz.traeDesde(a.icon, w, x, y)) return; raiz.abierto = ""; irA.id_ = w.id; irA.interval = 90; irA.restart(); return } lan.va(a.icon, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = ""; a.execute() } }
+            onApp: (i, x, y) => { const a = DesktopEntries.byId(i); if (!a) return; const w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === i }); if (w) { if (raiz.traeDesde(a.icon, w, x, y)) return; raiz.abierto = ""; irA.id_ = w.id; irA.interval = 90; irA.restart(); return } lan.va(a.icon, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = ""; Lanza.app(a) } }
         Avisos { id: avi; tinta: est.tinta; actual: esc.fuera ? raiz.dockActual : ""; activa: esc.modo === "avisos" || esc.antes === "avisos"; vivo: esc.vivo && esc.modo === "avisos"; paso: esc.vivo && esc.modo !== "avisos"; viene: esc.antes !== "" && esc.antes !== "avisos"; onFuera: raiz.abierto = ""; onControl: raiz.abierto = "control"; onAjustes: raiz.ajustes("notificaciones")
             onVentana: (k, n) => { const w = raiz.ventanaDe(k, n); if (!w) return; raiz.abierto = ""; irA.id_ = w.id; irA.restart() } }
         Energia { id: ene; activa: esc.modo === "energia" || esc.antes === "energia"; vivo: esc.vivo && esc.modo === "energia"; onFuera: raiz.abierto = "" }
@@ -182,14 +184,14 @@ ShellRoot {
             onLanza2: (ic, x, y) => { lan.va(ic, x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = "" }
             onAjuste: (r, x, y) => { const a = DesktopEntries.byId("hyper-ajustes"), w = rec.ventanas.find(q => { const e = rec.app(q); return e && e.id === "hyper-ajustes" }); if (!w) { lan.va(a ? a.icon : "", x, y, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre") } raiz.ajustes(r) }
             onEjecuta: t => raiz.ejecuta(t)
-            onWeb: t => { Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(t)]); raiz.abierto = "" }
-            onCopia: t => { Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | xclip -selection clipboard -in", "sh", t]); raiz.abierto = "" } }
-        Emojis { id: emo; libre: esc.fuera; activa: esc.modo === "emojis" || esc.antes === "emojis"; vivo: esc.vivo && esc.modo === "emojis"; onFuera: raiz.abierto = ""; onCopias: raiz.abierto = "copias"; onElige: x => { raiz.calla = Date.now() + 1500; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hyper-inserta", "-e", x]) } }
+            onWeb: t => { Lanza.ya(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(t)]); raiz.abierto = "" }
+            onCopia: t => { Lanza.ya(["sh", "-c", "printf %s \"$1\" | xclip -selection clipboard -in", "sh", t]); raiz.abierto = "" } }
+        Emojis { id: emo; libre: esc.fuera; activa: esc.modo === "emojis" || esc.antes === "emojis"; vivo: esc.vivo && esc.modo === "emojis"; onFuera: raiz.abierto = ""; onCopias: raiz.abierto = "copias"; onElige: x => { raiz.calla = Date.now() + 1500; Lanza.ya([Quickshell.env("HOME") + "/.local/bin/hyper-inserta", "-e", x]) } }
         Copias { id: cop; copias: raiz.copias; activa: esc.modo === "copias" || esc.antes === "copias"; vivo: esc.vivo && esc.modo === "copias"; onFuera: raiz.abierto = ""; onEmojis: raiz.abierto = "emojis"; onPega: i => raiz.pegaCopia(i)
             onBorra: i => { const c = raiz.copias[i]; raiz.tira([c]); raiz.copias = raiz.copias.filter(o => o !== c) } onLimpia: { raiz.tira(raiz.copias); raiz.copias = []; raiz.abierto = "" } }
         MenuDock { id: men; nombre: rec.nombre; activa: esc.modo === "menu" || esc.antes === "menu"; vivo: esc.vivo && esc.modo === "menu"; onFuera: raiz.abierto = ""
             function crece(f) { lan.va(app.icon, px, py, rec.ventanas.length ? rec.ventanas[0].id : ""); esc.cambia("abre"); raiz.abierto = ""; f() }
-            onNueva: crece(() => app.execute()); onAccion: a => { if (/window/.test(a.id)) crece(() => a.execute()); else { raiz.abierto = ""; a.execute() } }
+            onNueva: crece(() => Lanza.app(app)); onAccion: a => { if (/window/.test(a.id)) crece(() => Lanza.app(a)); else { raiz.abierto = ""; Lanza.app(a) } }
             onTrae: w => { if (w === rec.ventanas[0] && w.act === 1) { raiz.abierto = ""; return } if (raiz.traeDesde(app.icon, w, px, py)) return; raiz.abierto = ""; irA.id_ = w.id; irA.interval = 90; irA.restart() }
             onCierra: ws => { raiz.porCerrar = ws; raiz.abierto = ""; cierraLas.restart() } }
         Recorte { id: rcr; activa: esc.modo === "recorte" || esc.antes === "recorte"; vivo: esc.vivo && esc.modo === "recorte"; foto: esc.foto; onFuera: raiz.abierto = ""

@@ -140,6 +140,7 @@ parole
 pavucontrol
 perl
 picom
+piper
 pipewire-alsa
 pipewire-jack
 pipewire-pulse

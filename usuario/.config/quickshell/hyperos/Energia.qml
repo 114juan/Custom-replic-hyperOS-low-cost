@@ -11,7 +11,7 @@ Item {
     readonly property var ops: [["lock", "Bloquear", ["xflock4"], "cierra"], ["bedtime", "Suspender", ["systemctl", "suspend"], "mece"], ["logout", "Cerrar sesión", ["xfce4-session-logout", "--logout"], "sale"], ["restart_alt", "Reiniciar", ["xfce4-session-logout", "--reboot"], "vuelta"], ["power_settings_new", "Apagar", ["xfce4-session-logout", "--halt"], "late"]]
     // lo elegido se queda solo y su icono lo cuenta; mientras, todo se retira
     function haz(i) { if (yendo >= 0 || !vivo) return; sel = i; yendo = i; iconos.itemAt(i).cuenta(); adios.restart() }
-    Timer { id: adios; interval: 200 * Tema.lento; onTriggered: { e.fuera(); Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec " + e.ops[e.yendo][2].join(" ")]) } }
+    Timer { id: adios; interval: 200 * Tema.lento; onTriggered: { e.fuera(); Lanza.ya(["sh", "-c", "sleep 0.4; exec " + e.ops[e.yendo][2].join(" ")]) } }
     Suave { id: solo; meta: e.yendo >= 0 ? 1 : 0; dur: .26; vale: e.vivo }
     Item { id: k; focus: true; Keys.onPressed: x => { if (x.key === Qt.Key_Escape) e.fuera(); else if (e.yendo >= 0) return; else if (x.key === Qt.Key_Right || x.key === Qt.Key_Tab) e.sel = (e.sel + 1) % 5; else if (x.key === Qt.Key_Left) e.sel = (e.sel + 4) % 5; else if (x.key === Qt.Key_Return || x.key === Qt.Key_Enter) e.haz(e.sel) } }
     Row { anchors.centerIn: parent; spacing: 44

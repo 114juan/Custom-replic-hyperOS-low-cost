@@ -4,9 +4,11 @@ a='/xfwm4/custom/<Alt>Tab'; q='xfconf-query -c xfce4-keyboard-shortcuts'
 $q -p "$a" >/dev/null 2>&1 && $q -p "$a" -r
 # para la carita del bloqueo: lo que el equipo haya dormido antes de esta sesion no cuenta
 b=/usr/local/lib/hyper-bloqueo/hyper-bloqueo; [ -x $b ] && [ ! -e "$XDG_RUNTIME_DIR/hyper-bloqueo.sueno" ] && $b --apunta 2>/dev/null &
+# el panel no se va a la memoria de intercambio (fija.c); solo con permiso para ello
+f=$HOME/.local/share/hyperos/fija/fija.so; [ -r "$f" ] && [ "$(ulimit -l)" = unlimited ] || f=
 n=0
 while [ $n -lt 5 ]; do
-  t=$(date +%s); "$HOME/.local/bin/hyper-prioridad" 4 & quickshell -c hyperos >"$XDG_RUNTIME_DIR/hyperos.log" 2>&1
+  t=$(date +%s); "$HOME/.local/bin/hyper-prioridad" 4 & LD_PRELOAD=$f quickshell -c hyperos >"$XDG_RUNTIME_DIR/hyperos.log" 2>&1
   [ $(( $(date +%s) - t )) -lt 20 ] && n=$((n+1)) || n=0
   sleep 1
 done

@@ -24,10 +24,10 @@ PanelWindow {
         DragHandler { id: dr; target: null; yAxis.enabled: false; dragThreshold: 8; grabPermissions: PointerHandler.CanTakeOverFromAnything; readonly property real largo: m.mw + 30
             onActiveTranslationChanged: if (active) { const x = activeTranslation.x; sal.salta((x > 0 ? x : x / (1 - x / 60)) / largo); sal.vel = centroid.velocity.x / largo }
             onActiveChanged: { if (active) { fin.stop(); return } const v = sal.vel, x = sal.val; if ((x + v * .16) * largo > 70) m.activa = false; else { sal.vel = v * .4; fin.restart() } sal.arranca() } }
-        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: { m.activa = false; Quickshell.execDetached(["xdg-open", m.archivo]) } }
+        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: { m.activa = false; Lanza.ya(["xdg-open", m.archivo]) } }
         Rectangle { anchors { right: parent.right; bottom: parent.bottom; margins: 10 } width: 34; height: 34; radius: 17; color: tira.containsMouse ? Tema.rojo : "#d01c1c1e"; opacity: m.tirada ? 1 - va.val : zona.containsMouse || tira.containsMouse ? 1 : 0; Behavior on opacity { enabled: !m.tirada; NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 160 } }
             Hunde { id: ht; zona: tira; a: .86 } scale: ht.val; layer { enabled: ht.val !== 1; smooth: true }
             Vivo { id: cubo; anchors.centerIn: parent; icono: "delete"; gesto: "mece"; durada: .36; tam: 19 }
-            MouseArea { id: tira; anchors.fill: parent; hoverEnabled: true; onClicked: { if (m.tirada) return; fin.stop(); cubo.haz(); m.tirada = true; Quickshell.execDetached(["gio", "trash", m.archivo]) } } }
+            MouseArea { id: tira; anchors.fill: parent; hoverEnabled: true; onClicked: { if (m.tirada) return; fin.stop(); cubo.haz(); m.tirada = true; Lanza.ya(["gio", "trash", m.archivo]) } } }
     }
 }

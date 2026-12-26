@@ -26,6 +26,10 @@
 ~/.local/bin/hyper-guarda -> usuario/.local/bin/hyper-guarda
 ~/.local/bin/hyper-inserta -> usuario/.local/bin/hyper-inserta
 ~/.local/bin/hyper-panel -> usuario/.local/bin/hyper-panel
+~/.local/bin/hyper-raton -> usuario/.local/bin/hyper-raton
+~/.local/share/applications/org.freedesktop.Piper.desktop -> usuario/.local/share/applications/org.freedesktop.Piper.desktop
+~/.local/share/hyperos/hyper-lanza.c -> usuario/.local/share/hyperos/hyper-lanza.c
+~/.local/share/hyperos/fija/fija.c -> usuario/.local/share/hyperos/fija/fija.c
 ~/.local/bin/hyper-prioridad -> usuario/.local/bin/hyper-prioridad
 ~/.local/bin/avisa-agentes -> usuario/.local/bin/avisa-agentes
 ~/.local/bin/bateria-vigila -> usuario/.local/bin/bateria-vigila
@@ -98,6 +102,9 @@
 /etc/tmpfiles.d/hyperos-fluidez.conf -> sistema/etc/tmpfiles.d/hyperos-fluidez.conf
 /etc/fonts/conf.d/09-misans-pesos.conf -> sistema/etc/fonts/conf.d/09-misans-pesos.conf
 /etc/security/limits.d/90-hyperos.conf -> sistema/etc/security/limits.d/90-hyperos.conf
+/etc/systemd/system/lightdm.service.d/hyperos-memoria.conf -> sistema/etc/systemd/system/lightdm.service.d/hyperos-memoria.conf
+/etc/systemd/system/system.slice.d/hyperos-memoria.conf -> sistema/etc/systemd/system/system.slice.d/hyperos-memoria.conf
+/etc/systemd/system/ratbagd.service.d/siempre.conf -> sistema/etc/systemd/system/ratbagd.service.d/siempre.conf
 /etc/lightdm/slick-greeter.conf -> sistema/etc/lightdm/slick-greeter.conf
 /etc/modules-load.d/uinput.conf -> sistema/etc/modules-load.d/uinput.conf
 /etc/udev/rules.d/70-uinput-rueda.rules -> sistema/etc/udev/rules.d/70-uinput-rueda.rules

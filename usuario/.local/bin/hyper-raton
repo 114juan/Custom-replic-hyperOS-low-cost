@@ -1,0 +1,10 @@
+#!/bin/sh
+# Abre Piper y mantiene despierto ratbagd mientras siga abierto.
+# ratbagd se cierra a los 20 min sin uso y Piper no se reconecta: se queda en «ratbagd ha desaparecido».
+/usr/bin/piper "$@" & p=$!
+( while sleep 300; kill -0 $p 2>/dev/null; do
+    busctl --system call org.freedesktop.ratbag1 /org/freedesktop/ratbag1 org.freedesktop.DBus.Peer Ping >/dev/null 2>&1
+  done ) & v=$!
+wait $p; r=$?
+pkill -P $v 2>/dev/null; kill $v 2>/dev/null
+exit $r

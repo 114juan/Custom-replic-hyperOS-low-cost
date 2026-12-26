@@ -27,10 +27,10 @@ Item {
     // modo avion: tambien apaga el Bluetooth, y al salir lo devuelve solo si estaba encendido
     property bool azulAntes: false; function azulAvion(a) { if (!bt || !bt.hay) return; if (a) { azulAntes = bt.on; if (bt.on) bt.pon(false) } else if (azulAntes) { azulAntes = false; bt.pon(true) } }
     readonly property var media: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
-    function corre(a, cierra) { if (cierra) c.fuera(); Quickshell.execDetached(["sh", "-c", (cierra ? "sleep 0.5; " : "") + a]) }
+    function corre(a, cierra) { if (cierra) c.fuera(); Lanza.ya(["sh", "-c", (cierra ? "sleep 0.5; " : "") + a]) }
     // bloquear y grabar cierran el panel: antes se deja ver el gesto del icono (el total es el mismo que cerrando al momento)
     property string luego: ""; function trasGesto(a) { if (luego !== "") return; luego = a; relojGesto.restart() }
-    Timer { id: relojGesto; interval: 210 * Tema.lento; onTriggered: { const a = c.luego; c.luego = ""; c.fuera(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; " + a]) } }
+    Timer { id: relojGesto; interval: 210 * Tema.lento; onTriggered: { const a = c.luego; c.luego = ""; c.fuera(); Lanza.ya(["sh", "-c", "sleep 0.3; " + a]) } }
     function lee() { estado.running = true }
     property int nav: -1
     readonly property var piezas: [f0, f1].concat(Array.from(malla.children).filter(x => x.icono !== undefined))

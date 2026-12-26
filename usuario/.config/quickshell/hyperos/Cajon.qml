@@ -53,7 +53,7 @@ Item {
     function llano(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
     function hallaAjustes(f) { return I.busca(f, llano).filter(c => c.n < 5).slice(0, 6).map(c => { const s = I.sec[c.ruta.split("/")[0]]; return { ajuste: c.ruta + (c.clave ? ":" + c.clave : ""), name: c.t, glifo: s.g, tinte: s.c } }) }
     readonly property var frecuentes: { const u = uso.apps; return todas.filter(a => u[a.id]).sort((a, b) => u[b.id] - u[a.id]).slice(0, 6) }
-    function lanza(a, it) { if (!a) return; if (a.ajuste) { const q = it ? it.mapToItem(v, it.width / 2, 40) : { x: width / 2, y: height / 2 }; v.ajuste(a.ajuste, q.x, q.y); return } const u = Object.assign({}, uso.apps); u[a.id] = (u[a.id] || 0) + 1; uso.apps = u; archivo.writeAdapter(); const p = it ? it.mapToItem(v, it.width / 2, 40) : { x: width / 2, y: height / 2 }; v.lanza2(a.icon, p.x, p.y); a.execute() }
+    function lanza(a, it) { if (!a) return; if (a.ajuste) { const q = it ? it.mapToItem(v, it.width / 2, 40) : { x: width / 2, y: height / 2 }; v.ajuste(a.ajuste, q.x, q.y); return } const u = Object.assign({}, uso.apps); u[a.id] = (u[a.id] || 0) + 1; uso.apps = u; archivo.writeAdapter(); const p = it ? it.mapToItem(v, it.width / 2, 40) : { x: width / 2, y: height / 2 }; v.lanza2(a.icon, p.x, p.y); Lanza.app(a) }
     FileView { id: archivo; path: Quickshell.env("HOME") + "/.local/state/hyperos/uso.json"; blockLoading: true; printErrors: false; JsonAdapter { id: uso; property var apps: ({}) } }
     MouseArea { anchors.fill: parent; onClicked: v.fuera() }
     Item { id: hoja; width: v.width; height: v.height; y: v.height * (1 - v.k)
